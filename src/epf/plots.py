@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import matplotlib
-
-matplotlib.use("Agg")
+try:
+    get_ipython()  # noqa: F821 — defined in IPython/Jupyter
+except NameError:
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
