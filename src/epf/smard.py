@@ -94,9 +94,10 @@ def fetch_series(
 
 
 def load_csv_load_forecast(csv_dir: Path) -> pd.Series:
-    """Read the manually downloaded SMARD load forecast CSVs (German format).
+    """Read manually downloaded SMARD load forecast CSVs (German or English format).
 
-    Expected: semicolon-separated, comma decimal, columns include Datum and Anfang.
+    German: semicolon-separated, comma decimal, columns Datum/Anfang.
+    English: semicolon-separated, dot decimal, columns Start date/End date.
     """
     files = sorted(csv_dir.glob("*.csv"))
     if not files:
@@ -104,22 +105,41 @@ def load_csv_load_forecast(csv_dir: Path) -> pd.Series:
             f"No CSV files in {csv_dir}.\n"
             "Download from smard.de -> Data download -> Electricity consumption -> "
             "Forecasted consumption -> Germany -> resolution hour -> CSV.\n"
-            "4 files of up to 2 years covering 1 Oct 2018 - 31 Dec 2025."
+            "Up to 2 years per file, covering 1 Oct 2018 - 31 Dec 2025."
         )
     parts: list[pd.Series] = []
     for f in files:
-        df = pd.read_csv(
-            f, sep=";", decimal=",", thousands=".", encoding="utf-8-sig", na_values=["-"],
-        )
-        date_col = next(c for c in df.columns if "datum" in c.lower())
-        time_col = next(c for c in df.columns if "anfang" in c.lower())
-        val_cols = [
-            c for c in df.columns if c not in {date_col, time_col} and "ende" not in c.lower()
-        ]
-        val_col = val_cols[0]
-        ts = pd.to_datetime(
-            df[date_col].str.strip() + " " + df[time_col].str.strip(), format="%d.%m.%Y %H:%M",
-        )
+        header = f.read_text(encoding="utf-8-sig").split("\n", 1)[0].lower()
+        is_english = "start date" in header
+
+        if is_english:
+            df = pd.read_csv(
+                f, sep=";", decimal=".", thousands=",",
+                encoding="utf-8-sig", na_values=["-"],
+            )
+            start_col = next(c for c in df.columns if c.lower().startswith("start"))
+            val_col = next(
+                c for c in df.columns
+                if "grid load" in c.lower() or "total" in c.lower()
+            )
+            ts = pd.to_datetime(df[start_col].str.strip())
+        else:
+            df = pd.read_csv(
+                f, sep=";", decimal=",", thousands=".",
+                encoding="utf-8-sig", na_values=["-"],
+            )
+            date_col = next(c for c in df.columns if "datum" in c.lower())
+            time_col = next(c for c in df.columns if "anfang" in c.lower())
+            val_cols = [
+                c for c in df.columns
+                if c not in {date_col, time_col} and "ende" not in c.lower()
+            ]
+            val_col = val_cols[0]
+            ts = pd.to_datetime(
+                df[date_col].str.strip() + " " + df[time_col].str.strip(),
+                format="%d.%m.%Y %H:%M",
+            )
+
         s = pd.Series(df[val_col].values, index=ts, dtype=float).dropna()
         s.index = s.index.tz_localize(TZ, ambiguous="infer")
         s.index = s.index.tz_convert("UTC")

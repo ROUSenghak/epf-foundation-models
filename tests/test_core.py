@@ -211,6 +211,21 @@ def test_smard_csv_german_format(tmp_path):
     assert s.iloc[0] == pytest.approx(52123.45)
 
 
+def test_smard_csv_english_format(tmp_path):
+    """Parse an English-format SMARD CSV (semicolons, dot decimals, Start date column)."""
+    csv_content = (
+        "Start date;End date;grid load [MWh] Calculated resolutions;Residual load [MWh]\n"
+        "Feb 1, 2024 12:00 AM;Feb 1, 2024 1:00 AM;52,123.45;40,000.00\n"
+        "Feb 1, 2024 1:00 AM;Feb 1, 2024 2:00 AM;51,234.56;39,000.00\n"
+        "Feb 1, 2024 2:00 AM;Feb 1, 2024 3:00 AM;50,345.67;38,000.00\n"
+    )
+    csv_path = tmp_path / "load_en.csv"
+    csv_path.write_text(csv_content, encoding="utf-8-sig")
+    s = smard.load_csv_load_forecast(tmp_path)
+    assert len(s) == 3
+    assert s.iloc[0] == pytest.approx(52123.45)
+
+
 class _FakeSMARDHandler(http.server.BaseHTTPRequestHandler):
     """Minimal fake SMARD server for testing fetch_series."""
 
