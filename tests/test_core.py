@@ -82,9 +82,11 @@ def test_lear_features_use_no_future_prices(md):
     np.testing.assert_array_equal(before, after)
 
 
-def test_lear_runs_and_produces_24_columns(md):
+def test_lear_runs_and_produces_24_columns():
+    # LassoLarsIC needs more days than features (247 for DE): use a longer series than the shared fixture
+    md = data.to_market_data(data.make_synthetic("2014-01-06", "2015-03-29"), "DE_SYNTH")
     pos = md.positions("2015-03-15", "2015-03-21")
-    pred = baselines.lear_forecast(md, pos, calibration_days=60, recalibrate_every=7, verbose=False)
+    pred = baselines.lear_forecast(md, pos, calibration_days=364, recalibrate_every=7, verbose=False)
     assert pred.shape == (len(pos), 24)
     assert np.isfinite(pred).all()
 

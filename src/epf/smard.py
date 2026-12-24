@@ -122,12 +122,10 @@ def load_csv_load_forecast(csv_dir: Path) -> pd.Series:
                 c for c in df.columns
                 if "grid load" in c.lower() or "total" in c.lower()
             )
-            ts = pd.to_datetime(df[start_col].str.strip())
+            ts = pd.to_datetime(df[start_col].str.strip(), format="%b %d, %Y %I:%M %p")  # "Oct 1, 2018 12:00 AM"
         else:
-            df = pd.read_csv(
-                f, sep=";", decimal=",", thousands=".",
-                encoding="utf-8-sig", na_values=["-"],
-            )
+            # read as text: with thousands="." pandas would turn "01.02.2024" into the integer 1022024
+            df = pd.read_csv(f, sep=";", dtype=str, encoding="utf-8-sig", na_values=["-"])
             date_col = next(c for c in df.columns if "datum" in c.lower())
             time_col = next(c for c in df.columns if "anfang" in c.lower())
             val_cols = [
@@ -135,6 +133,9 @@ def load_csv_load_forecast(csv_dir: Path) -> pd.Series:
                 if c not in {date_col, time_col} and "ende" not in c.lower()
             ]
             val_col = val_cols[0]
+            df[val_col] = pd.to_numeric(
+                df[val_col].str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+            )
             ts = pd.to_datetime(
                 df[date_col].str.strip() + " " + df[time_col].str.strip(),
                 format="%d.%m.%Y %H:%M",
@@ -168,10 +169,14 @@ def to_local_24h(s: pd.Series, start: str = START, end: str = END) -> pd.Series:
 
     date = s.index.normalize()
     counts = s.groupby(date).size()
-    for d in counts[counts < 24].index:
-        full_idx = pd.date_range(d, periods=24, freq="h")
-        filled = s[date == d].reindex(full_idx).interpolate()
-        s = pd.concat([s[date != d], filled])
+    short = counts[counts < 24].index
+    if len(short):
+        # fill every short day from the same `date` mask, then rebuild s once
+        filled = [
+            s[date == d].reindex(pd.date_range(d, periods=24, freq="h")).interpolate(limit_direction="both")
+            for d in short
+        ]
+        s = pd.concat([s[~date.isin(short)], *filled])
 
     return s.sort_index()
 
