@@ -5,7 +5,9 @@ from __future__ import annotations
 import matplotlib
 try:
     get_ipython()  # noqa: F821 — defined in IPython/Jupyter
+    _IN_NOTEBOOK = True
 except NameError:
+    _IN_NOTEBOOK = False
     matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -40,6 +42,10 @@ def ordered(models) -> list[str]:
 
 
 def save(fig, name: str) -> None:
+    """Show the figure inline (in a notebook), then write it to FIG_DIR and close it."""
+    if _IN_NOTEBOOK:
+        from IPython.display import display
+        display(fig)
     config.ensure_dirs()
     path = config.FIG_DIR / f"{name}.png"
     fig.savefig(path, bbox_inches="tight")
