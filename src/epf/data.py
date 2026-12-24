@@ -56,8 +56,9 @@ class MarketData:
         return list(self.covariates)
 
 
-def download_market(market: str = config.MARKET, url: str | None = None) -> pd.DataFrame:
-    """Read the raw CSV, downloading it once into DATA_DIR."""
+def download_market(market: str | None = None, url: str | None = None) -> pd.DataFrame:
+    """Read the raw CSV, downloading it once into DATA_DIR. market defaults to config.MARKET (read at call time)."""
+    market = market or config.MARKET
     config.ensure_dirs()
     path = config.DATA_DIR / f"{market}.csv"
     if not path.exists() and market == "DE_SYNTH":
@@ -77,8 +78,9 @@ def download_market(market: str = config.MARKET, url: str | None = None) -> pd.D
     return raw
 
 
-def to_market_data(raw: pd.DataFrame, market: str = config.MARKET) -> MarketData:
+def to_market_data(raw: pd.DataFrame, market: str | None = None) -> MarketData:
     """Reshape an hourly frame into day x hour matrices. Requires exactly 24 rows per day."""
+    market = market or config.MARKET
     day = raw.index.normalize()
     counts = pd.Series(1, index=raw.index).groupby(day).sum()
     bad = counts[counts != config.HOURS]
@@ -94,7 +96,9 @@ def to_market_data(raw: pd.DataFrame, market: str = config.MARKET) -> MarketData
     return MarketData(market=market, days=days, price=price, covariates=mats)
 
 
-def load_market(market: str = config.MARKET) -> MarketData:
+def load_market(market: str | None = None) -> MarketData:
+    # not `market=config.MARKET`: that default is frozen at import, before use_market() runs
+    market = market or config.MARKET
     return to_market_data(download_market(market), market)
 
 

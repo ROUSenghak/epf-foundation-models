@@ -26,3 +26,7 @@ dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# macOS can mark the editable-install .pth file hidden, which Python 3.12+ ignores
+pythonpath = ["src"]

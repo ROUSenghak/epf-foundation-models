@@ -1,13 +1,20 @@
 """Project-wide settings: paths, date splits, quantiles.
 
-Paths default to folders under the current working directory (run scripts from the repo root).
+Paths default to data/ and results/ under the repo root, wherever the code is run from.
 On Colab, set EPF_DATA and EPF_RESULTS to folders on Google Drive so results survive a disconnect.
 """
 
 import os
 from pathlib import Path
 
-ROOT = Path(os.environ.get("EPF_ROOT", Path.cwd()))
+def _default_root() -> Path:
+    # the repo root (src/epf/config.py -> ../..), so notebooks/ and scripts share data/ and results/;
+    # fall back to cwd for a non-editable install
+    repo = Path(__file__).resolve().parents[2]
+    return repo if (repo / "pyproject.toml").exists() else Path.cwd()
+
+
+ROOT = Path(os.environ.get("EPF_ROOT", _default_root()))
 DATA_DIR = Path(os.environ.get("EPF_DATA", ROOT / "data"))
 _RESULTS_BASE = Path(os.environ.get("EPF_RESULTS", ROOT / "results"))
 RESULTS_DIR = _RESULTS_BASE

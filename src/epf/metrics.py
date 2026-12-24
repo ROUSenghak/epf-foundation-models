@@ -32,12 +32,10 @@ def score(frame: pd.DataFrame, naive_mae: float | None = None) -> dict:
     }
     out["rMAE"] = out["MAE"] / naive_mae if naive_mae else np.nan
     q = frame[config.QCOLS].to_numpy()
-    if np.isfinite(q).all():
-        out["CRPS"] = crps_from_quantiles(y, q)
-        out["coverage80"] = float(np.mean((y >= q[:, 0]) & (y <= q[:, -1])))
-    else:
-        out["CRPS"] = np.nan
-        out["coverage80"] = np.nan
+    out["CRPS"] = crps_from_quantiles(y, q) if np.isfinite(q).all() else np.nan
+    # the 80% interval needs only the outer quantiles
+    lo, hi = q[:, 0], q[:, -1]
+    out["coverage80"] = float(np.mean((y >= lo) & (y <= hi))) if np.isfinite(lo).all() and np.isfinite(hi).all() else np.nan
     return out
 
 
