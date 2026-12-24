@@ -39,7 +39,7 @@ def main():
     suffix = ""
     if args.quick:
         args.months, args.max_steps, args.eval_every, args.val_every_nth_day = [3], 200, 50, 28
-        test_end, suffix = "2017-01-28", "_quick"
+        test_end, suffix = f"{test_start[:4]}-01-28", "_quick"   # first 4 weeks of the test year
         print("QUICK MODE: results are only a smoke test")
 
     md = data.load_market(args.market)
