@@ -12,16 +12,17 @@ from epf import chronos_model, config, data, forecasts
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET)
-    parser.add_argument("--start", default=config.TEST_START)
-    parser.add_argument("--end", default=config.TEST_END)
+    parser.add_argument("--market", default="DE_RECENT")
+    parser.add_argument("--start", default=None)
+    parser.add_argument("--end", default=None)
     parser.add_argument("--model", default=config.CHRONOS_MODEL_ID)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--context-ablation", action="store_true")
     args = parser.parse_args()
+    config.use_market(args.market)
 
     md = data.load_market(args.market)
-    pos = md.positions(args.start, args.end)
+    pos = md.positions(args.start or config.TEST_START, args.end or config.TEST_END)
     pipe = chronos_model.load_pipeline(args.model)
 
     runs = [("chronos2_zs_univariate", False, config.CONTEXT_DAYS),

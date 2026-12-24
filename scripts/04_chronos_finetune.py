@@ -20,7 +20,7 @@ from epf import chronos_model, config, data, forecasts
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET)
+    parser.add_argument("--market", default="DE_RECENT")
     parser.add_argument("--model", default=config.CHRONOS_MODEL_ID)
     parser.add_argument("--months", type=int, nargs="+", default=[3, 12, 48])
     parser.add_argument("--max-steps", type=int, default=2000)
@@ -33,6 +33,7 @@ def main():
                         help="Sizes whose final model is kept on disk (the merit-order test needs 48)")
     parser.add_argument("--quick", action="store_true", help="Tiny run to check everything works")
     args = parser.parse_args()
+    config.use_market(args.market)
 
     test_start, test_end = config.TEST_START, config.TEST_END
     suffix = ""

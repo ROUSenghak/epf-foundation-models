@@ -97,7 +97,8 @@ def learning_curve(scores: pd.DataFrame) -> None:
             ax.axhline(s[m], color=c, ls=ls, label=label(m))
     ax.set_xscale("log")
     ax.set_xticks(months, [str(m) for m in months])
-    ax.set(title="Does fine-tuning pay off? Test MAE, 2017", xlabel="Months of fine-tuning data",
+    test_year = config.TEST_START[:4]
+    ax.set(title=f"Does fine-tuning pay off? Test MAE, {test_year}", xlabel="Months of fine-tuning data",
            ylabel="MAE (EUR/MWh)")
     ax.legend(frameon=False, fontsize=8)
     save(fig, "learning_curve")
@@ -112,7 +113,8 @@ def regime_bars(scores: pd.DataFrame, metric: str = "MAE") -> None:
     for i, m in enumerate(models):
         ax.bar(np.arange(len(regimes)) + i * width, piv[m], width, label=label(m))
     ax.set_xticks(np.arange(len(regimes)) + 0.4 - width / 2, regimes)
-    ax.set(title=f"{metric} by regime, test year 2017", ylabel=f"{metric} (EUR/MWh)")
+    test_year = config.TEST_START[:4]
+    ax.set(title=f"{metric} by regime, test year {test_year}", ylabel=f"{metric} (EUR/MWh)")
     ax.legend(frameon=False, fontsize=7, ncol=2)
     save(fig, f"regime_{metric.lower()}")
 
@@ -146,7 +148,8 @@ def merit_order_plot(responses: pd.DataFrame, reference: pd.DataFrame | None = N
             curve = g.groupby("factor")["delta"].mean()
             ax.plot((curve.index - 1) * 100, curve.values, "o-", label=label(model))
         if reference is not None:
-            ax.plot((reference["factor"] - 1) * 100, reference["delta"], "k--", lw=1, label="Market (OLS on 2016)")
+            val_year = config.VAL_START[:4]
+            ax.plot((reference["factor"] - 1) * 100, reference["delta"], "k--", lw=1, label=f"Market (OLS on {val_year})")
         ax.axhline(0, color="#999", lw=0.8)
         ax.set(title=f"{level.capitalize()} days", xlabel="Change in wind + solar forecast (%)")
     axes[0].set_ylabel("Change in predicted daily mean price (EUR/MWh)")
