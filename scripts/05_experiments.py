@@ -16,12 +16,13 @@ from epf import chronos_model, config, data, experiments, forecasts, plots
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET)
+    parser.add_argument("--market", default="DE_RECENT")
     parser.add_argument("--skip-merit-order", action="store_true")
     parser.add_argument("--every-nth-day", type=int, default=1, help="Subsample test days to run faster")
     parser.add_argument("--model", default=config.CHRONOS_MODEL_ID)
     parser.add_argument("--finetuned", default=str(config.MODEL_DIR / "chronos2_ft_48m_final" / "finetuned-ckpt"))
     args = parser.parse_args()
+    config.use_market(args.market)
     config.ensure_dirs()
 
     # Battery value

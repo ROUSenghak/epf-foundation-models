@@ -13,9 +13,10 @@ from epf import config, data, forecasts, metrics, plots
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET)
+    parser.add_argument("--market", default="DE_RECENT")
     parser.add_argument("--include-quick", action="store_true")
     args = parser.parse_args()
+    config.use_market(args.market)
     config.ensure_dirs()
 
     md = data.load_market(args.market)
@@ -33,11 +34,11 @@ def main():
     day_idx = md.days.get_indexer(pd.to_datetime(fc["day"]))
     fc["res_fc"] = md.covariates["res_fc"][day_idx, fc["hour"].to_numpy()] if "res_fc" in md.covariates else np.nan
 
-    # regime thresholds from TRAINING data only (no look-ahead)
-    train = md.positions(md.days[0], config.TRAIN_END)
-    spike_thr = float(np.quantile(md.price[train], 0.95))
-    res_thr = float(np.quantile(md.covariates["res_fc"][train], 0.80)) if "res_fc" in md.covariates else None
-    print(f"Spike threshold {spike_thr:.1f} EUR/MWh, high wind/solar threshold {res_thr:.0f} MW (from training data)")
+    # regime thresholds from VALIDATION year (never test; training includes the crisis for DE_RECENT)
+    val = md.positions(config.VAL_START, config.VAL_END)
+    spike_thr = float(np.quantile(md.price[val], 0.95))
+    res_thr = float(np.quantile(md.covariates["res_fc"][val], 0.80)) if "res_fc" in md.covariates else None
+    print(f"Spike threshold {spike_thr:.1f} EUR/MWh, high wind/solar threshold {res_thr:.0f} MW (from validation year)")
 
     scores = metrics.score_table(fc, spike_thr, res_thr)
     scores.to_csv(config.TABLE_DIR / "scores_by_regime.csv", index=False)
@@ -46,8 +47,9 @@ def main():
     overall = scores[scores["regime"] == "all"].set_index("model").loc[models]
     cols = ["MAE", "rMAE", "RMSE", "CRPS", "coverage80"]
     print("\nOverall, test year:\n", overall[cols].round(3).to_string())
+    test_year = config.TEST_START[:4]
     with open(config.TABLE_DIR / "results.md", "w") as f:
-        f.write("## Overall (test year)\n\n" + overall[cols].round(3).to_markdown() + "\n\n")
+        f.write(f"## Overall (test year {test_year})\n\n" + overall[cols].round(3).to_markdown() + "\n\n")
         for metric in ["MAE", "coverage80"]:
             piv = scores.pivot(index="model", columns="regime", values=metric).loc[models].round(3)
             f.write(f"## {metric} by regime\n\n" + piv.to_markdown() + "\n\n")

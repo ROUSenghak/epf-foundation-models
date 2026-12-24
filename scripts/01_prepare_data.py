@@ -11,8 +11,9 @@ from epf import config, data, plots
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET, help="DE (default), FR, ... or DE_SYNTH for a smoke test")
+    parser.add_argument("--market", default="DE_RECENT", help="DE_RECENT (default), DE, or DE_SYNTH for a smoke test")
     args = parser.parse_args()
+    config.use_market(args.market)
 
     raw = data.download_market(args.market)
     checks = data.check_data(raw)

@@ -12,17 +12,20 @@ from epf import baselines, config, data, forecasts
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--market", default=config.MARKET)
-    parser.add_argument("--start", default=config.TEST_START)
-    parser.add_argument("--end", default=config.TEST_END)
+    parser.add_argument("--market", default="DE_RECENT")
+    parser.add_argument("--start", default=None)
+    parser.add_argument("--end", default=None)
     parser.add_argument("--calibration-days", type=int, default=728)
     parser.add_argument("--recalibrate-every", type=int, default=1)
     parser.add_argument("--n-jobs", type=int, default=-1)
     parser.add_argument("--skip-lear", action="store_true")
     args = parser.parse_args()
+    config.use_market(args.market)
+    start = args.start or config.TEST_START
+    end = args.end or config.TEST_END
 
     md = data.load_market(args.market)
-    pos = md.positions(args.start, args.end)
+    pos = md.positions(start, end)
     print(f"{len(pos)} test days: {md.days[pos[0]].date()} -> {md.days[pos[-1]].date()}")
 
     forecasts.save(forecasts.make_frame(md, pos, baselines.naive_forecast(md, pos), "naive"))

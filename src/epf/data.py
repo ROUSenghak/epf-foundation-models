@@ -24,6 +24,7 @@ ZENODO_URL = "https://zenodo.org/records/4624805/files/{market}.csv"
 
 COLUMNS = {
     "DE": ["price", "load_fc", "res_fc"],
+    "DE_RECENT": ["price", "load_fc", "res_fc"],
     "FR": ["price", "load_fc", "gen_fc"],
     "BE": ["price", "load_fc_fr", "gen_fc_fr"],
     "NP": ["price", "load_fc", "wind_fc"],
@@ -61,6 +62,9 @@ def download_market(market: str = config.MARKET, url: str | None = None) -> pd.D
     path = config.DATA_DIR / f"{market}.csv"
     if not path.exists() and market == "DE_SYNTH":
         make_synthetic().to_csv(path)
+    elif not path.exists() and market == "DE_RECENT":
+        from . import smard
+        smard.load_de_recent(config.DATA_DIR)
     elif not path.exists():
         url = url or ZENODO_URL.format(market=market)
         print(f"Downloading {url}")
@@ -94,8 +98,9 @@ def load_market(market: str = config.MARKET) -> MarketData:
     return to_market_data(download_market(market), market)
 
 
-def check_data(raw: pd.DataFrame, train_end: str = config.TRAIN_END) -> dict:
+def check_data(raw: pd.DataFrame, train_end: str | None = None) -> dict:
     """Data checks from the plan: completeness, negatives, spikes."""
+    train_end = train_end or config.TRAIN_END
     day = raw.index.normalize()
     counts = pd.Series(1, index=raw.index).groupby(day).sum()
     price = raw["price"]
