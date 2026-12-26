@@ -46,6 +46,8 @@ Three columns in both: `price` (day-ahead, EUR/MWh), `load_fc` (forecasted consu
 
 ## Results
 
+The rules for the final test on 2026 were fixed in advance: [TEST_PLAN_2026.md](TEST_PLAN_2026.md).
+
 _Fill in after running: the table from `results/<market>/tables/results.md`, the learning curve, the merit-order plot, the battery capture rates, and which hypotheses held._
 
 ---
