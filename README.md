@@ -1,54 +1,96 @@
-# When does fine-tuning help? Foundation models for day-ahead electricity prices
+# Can ready-made AI models predict electricity prices?
 
-A prototype that tests whether fine-tuning **Chronos-2** improves German day-ahead price forecasts over zero-shot use, and on which hours (spikes, negative prices, peak, high wind and solar).
+Every day at around noon, an auction sets the German electricity price for each hour of the next day. The standard forecasting models
+are trained on past German prices and re-trained all the time. **This project asks whether pretrained AI models, never
+trained on German prices, can do better.**
 
-## Datasets
+**Short answer so far: yes, in 2024 and 2025.** The final test on 2026 is still sealed.
 
-| Dataset | Period | Role | Split |
+![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/story/20_ranking.png)
+
+**Where to start**
+- [notebooks/00_full_story.ipynb](notebooks/00_full_story.ipynb): the whole project step by step, in simple language
+- [METHODOLOGY.md](METHODOLOGY.md): the formulas, statistics and all results
+- [TEST_PLAN_2026.md](TEST_PLAN_2026.md): the rules of the final test, published before any 2026 score
+
+## The story
+
+1. **The original question was about training.** Does fine-tuning Chronos-2, a pretrained time-series model, improve its German
+   price forecasts?
+2. **Good inputs mattered most.** Adding the demand, wind and solar forecasts cut Chronos-2's error by 38%. Without any
+   training on German prices, it then beat the classic models.
+3. **Fine-tuning gave no clear gain.** With 3 months of data it got worse. With 12 or 48 months, nothing clearly changed.
+4. **A second, different model helped.** TabPFN-2 is a pretrained model for tables. The simple average of both misses 19% (2024)
+   and 22% (2025) less than LEAR, the standard model.
+5. **So a new exam was needed.** The 2025 results had guided these choices, so 2025 could no longer be the final test. The
+   models were frozen, the rules were published, and 2026 will be scored once.
+
+## Results on 2024 and 2025
+
+Mean absolute error (MAE) in €/MWh. Lower is better.
+
+| Model | Trained on German prices? | 2024 | 2025 |
 |---|---|---|---|
-| **DE_RECENT** (SMARD, CC BY 4.0) | Oct 2018 – Dec 2025 | Main study | Train 2019–2023, validation 2024, test 2025 |
-| **DE** (epftoolbox benchmark) | Jan 2012 – Dec 2017 | Check against published results | Train ≤2015, validation 2016, test 2017 |
+| Naive (copy yesterday or last week) | No | 27.30 | 27.46 |
+| DNN (neural network) | Yes, re-trained weekly | 13.03 | 12.36 |
+| LEAR (24 LASSO regressions, average of 4 windows) | Yes, re-trained weekly | 12.37 | 12.42 |
+| Chronos-2, zero-shot | No | 10.82 | 10.84 |
+| TabPFN-2, zero-shot | No, past days are only shown as examples | 10.50 | 9.77 |
+| **50/50 average of Chronos-2 and TabPFN-2 (final choice)** | No | **9.97** | **9.66** |
 
-Three columns in both: `price` (day-ahead, EUR/MWh), `load_fc` (forecasted consumption, MW), `res_fc` (wind + solar forecast, MW).
+A model **beats** another only if its MAE is lower, the one-sided Diebold–Mariano test gives p < 0.05, **and** the 95% interval from
+resampling whole weeks is above zero. By this rule:
+- Chronos-2, TabPFN-2 and their average each beat LEAR in both years.
+- The average beats TabPFN-2 alone in 2024, but not clearly in 2025.
+- LEAR and the DNN show no clear difference.
 
-**Why Germany.** Most renewables, most negative prices, clearest merit-order effect.
+**Also tested and left out:** fine-tuning, gas, coal and CO₂ prices, averaging Chronos-2 with LEAR or the DNN, and a shorter or longer
+history. Details are in [METHODOLOGY.md](METHODOLOGY.md).
 
-**Why recent data as the main study.** The crisis (2021–2023) sits in training, 2025 is unlikely to be in Chronos-2's pretraining data, and the test year reflects today's market. The 2012–2017 benchmark is kept as a check against published LEAR results.
+## The original hypotheses
 
-**Caveat.** SMARD states that TSOs submit generation forecasts at 18:00 D−1, after the noon auction. The wind/solar forecast used here is slightly newer than what a trader had at noon; results using it are mildly optimistic.
+Written before the first runs, for Chronos-2 with 2025 as the test year. The wording is unchanged.
 
-## Models
+| Hypothesis | Outcome |
+|---|---|
+| **H1.** Adding load and wind/solar forecasts as covariates improves zero-shot Chronos-2, most on high-renewable hours. | **Supported.** Error down 38% overall and 45% in high-renewable hours |
+| **H2.** Zero-shot Chronos-2 with covariates is within ~5% of LEAR on MAE, without any training. | **Supported, and exceeded.** 13% better than LEAR |
+| **H3.** Fine-tuning on 3 months does not help or hurts. With 4 years it helps a little, mostly on normal hours; crisis years in that window may limit the gain or hurt calibration. | **Half supported.** 3 months hurt, but 4 years brought no gain |
+| **H4.** Zero-shot forecasts fall when the wind/solar forecast rises (correct sign). Fine-tuning brings the response closer to the observed price–renewables relationship. | **Not tested yet** |
 
-| # | Model | Trains on our data? | Why it is there |
-|---|---|---|---|
-| 1 | Similar-day naive | No | Floor. Denominator of rMAE |
-| 2 | LEAR (24 LASSO models, 2-year window) | Yes, re-fitted daily | Standard strong baseline |
-| 3 | Chronos-2 zero-shot, price only | No | What pretraining alone gives |
-| 4 | Chronos-2 zero-shot + covariates | No | Tests H1 and H2 |
-| 5 | Chronos-2 + LoRA, 3 / 12 / 48 months | Yes, once | Few-shot learning curve. Tests H3 |
+## Data
 
-## Hypotheses (written before running)
+Hourly data from SMARD, the platform of the German regulator (CC BY 4.0), from October 2018. Three series: `price` (day-ahead, €/MWh),
+`load_fc` (demand forecast, MW) and `res_fc` (wind + solar forecast, MW).
 
-- **H1.** Adding load and wind/solar forecasts as covariates improves zero-shot Chronos-2, most on high-renewable hours.
-- **H2.** Zero-shot Chronos-2 with covariates is within ~5% of LEAR on MAE, without any training.
-- **H3.** Fine-tuning on 3 months does not help or hurts. With 4 years it helps a little, mostly on normal hours; crisis years in that window may limit the gain or hurt calibration.
-- **H4.** Zero-shot forecasts fall when the wind/solar forecast rises (correct sign). Fine-tuning brings the response closer to the observed price–renewables relationship.
+| Years | Role |
+|---|---|
+| Oct 2018 – 2022 | History the models can learn from |
+| 2023 | Choice of the DNN settings |
+| 2024 and 2025 | Comparing models and testing ideas. 2024 also decided the number of fine-tuning steps |
+| **2026** | **Final test, scored once** |
 
-## Decision rules (set before running)
+**Why Germany?** It has a lot of wind and solar power, many hours with negative prices, and good open data. That makes it a hard and
+interesting market to predict.
 
-- A model is **better** only if its MAE is lower **and** the Diebold–Mariano p-value is below 0.05. Otherwise: "no significant difference."
-- **H1:** zero-shot with covariates beats price-only zero-shot, overall and on high-renewables hours.
-- **H2:** zero-shot with covariates has an MAE within 5% of LEAR's.
-- **H3:** fine-tuned beats zero-shot with covariates. Check overall, then each regime.
-- **H4:** the forecast falls when the wind/solar forecast rises; response is steeper on high-load days. Compare with the market's OLS slope on the validation year.
-- **Calibration:** 80% coverage within roughly 75–85% on normal hours.
-- **Business value:** higher battery capture rate (revenue / perfect-foresight revenue).
+The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) with `--market DE`. No results are reported for it here.
 
-## Results
+## Limitations
 
-The rules for the final test on 2026 were fixed in advance: [TEST_PLAN_2026.md](TEST_PLAN_2026.md).
+- **Small look-ahead.** SMARD publishes the wind and solar forecast at about 18:00 on the day before, after the noon auction. All models
+  except the naive one use it, so real-world errors would probably be a little higher.
+- **Weekly re-training.** LEAR and the DNN are re-trained weekly, while the best-practice guide asks for daily. The 2026 test also
+  includes a LEAR re-trained daily. The DNN is a lighter version of the published one.
+- **Fine-tuning** was tested with one method (LoRA), one learning rate and one random seed, on 2025 only.
+- **Pretraining data.** Chronos-2 may have seen 2024 prices during its pretraining. This cannot affect 2026.
+- **One market**, with hourly prices, although the auction moved to 15-minute products in October 2025.
+- The battery test is simplified: charging is not forced to happen before discharging.
 
-_Fill in after running: the table from `results/<market>/tables/results.md`, the learning curve, the merit-order plot, the battery capture rates, and which hypotheses held._
+## Next steps
+
+- Score 2026 once, and publish the result whatever it is.
+- Test H4: do the forecasts react to more wind and sun as the real market does?
+- Try other markets, 15-minute prices, and fuel prices in TabPFN-2. Any new idea will need a later year to be tested.
 
 ---
 
@@ -56,21 +98,22 @@ _Fill in after running: the table from `results/<market>/tables/results.md`, the
 
 ```
 src/epf/
-  config.py         paths, date split per dataset, use_market(), shared Chronos settings
-  smard.py          SMARD API and CSV loader, clock-change handling (main study data)
+  config.py         paths, date split per dataset, shared settings
+  smard.py          SMARD API and CSV loader, clock-change handling
   data.py           dataset loading, data checks, day x hour matrices
   forecasts.py      one forecast format for every model (day, hour, point, q0.1..q0.9, actual)
   baselines.py      naive and LEAR
-  chronos_model.py  Chronos-2 zero-shot inference and LoRA fine-tuning (chronos-forecasting 3.x)
+  chronos_model.py  Chronos-2 zero-shot inference and LoRA fine-tuning
   metrics.py        MAE, rMAE, RMSE, CRPS, coverage, regimes, Diebold-Mariano test
   experiments.py    merit-order response, battery backtest
-  plots.py          all figures
-scripts/            01 ... 06, run in order; each takes --market DE_RECENT (default) or DE
-notebooks/colab_run.ipynb   runs both datasets on a Colab GPU
+  plots.py          figures of the first study
+scripts/            01 to 15, see "Run order"
+notebooks/          00 is the full story; 01 to 06 are the first study; 07 and 08 run TabPFN-2 on Kaggle
+results/DE_RECENT/  forecasts, checks, tables and figures
 tests/              22 checks on tiny examples, fake SMARD files and a fake SMARD server
 ```
 
-## How the pieces fit: VS Code + GitHub + Colab
+## Run it yourself: VS Code + GitHub + Colab
 
 You write and edit code in **VS Code** on your laptop, push it to **GitHub**, and run the GPU steps on **Colab**, which pulls the code from GitHub. The Colab machine cannot see files on your laptop, which is why GitHub sits in the middle.
 
@@ -130,16 +173,30 @@ After any later change: `git add . && git commit -m "..." && git push`, then re-
 
 ## Run order
 
-| Step | Script | Where | Time (free T4) | Output |
-|---|---|---|---|---|
-| 1 | `01_prepare_data.py` | CPU | 1 min (first run ~5 min: SMARD download) | data checks, 3 EDA figures |
-| 2 | `02_baselines.py` | CPU | ~10 min (`--recalibrate-every 7`: ~2 min) | naive, LEAR forecasts |
-| 3 | `03_chronos_zero_shot.py` | GPU | ~2 min | 2 zero-shot forecasts |
-| 4 | `04_chronos_finetune.py --quick`, then without `--quick` | GPU | 10 min, then ~1–3 h total | 3 fine-tuned forecasts, step-selection log, 48-month model |
-| 5 | `05_experiments.py` | GPU | ~5–10 min | battery table, merit-order table and figure |
-| 6 | `06_report.py` | CPU | 1 min | results tables, DM p-values, figures |
+**First study: does fine-tuning help?** Here 2024 is the validation year, 2025 is the test year, and LEAR uses a single 728-day window.
 
-All scripts default to `--market DE_RECENT`. Pass `--market DE` to run the 2012–2017 check.
+| Step | Script | Where | Output |
+|---|---|---|---|
+| 1 | `01_prepare_data.py` | CPU | data checks, first figures |
+| 2 | `02_baselines.py` | CPU | naive and LEAR (one window) |
+| 3 | `03_chronos_zero_shot.py` | GPU | Chronos-2, with and without covariates |
+| 4 | `04_chronos_finetune.py --quick`, then without `--quick` | GPU, several hours | 3 fine-tuned forecasts, step-selection log |
+| 5 | `05_experiments.py` | GPU | battery and merit-order tests |
+| 6 | `06_report.py` | CPU | tables, p-values, figures |
+
+**Main study: which model is best?**
+
+| Step | Script | Where | Output |
+|---|---|---|---|
+| 7 | `09_dnn.py tune`, then `forecast 2024 2025` | CPU | DNN settings from 2023, DNN forecasts |
+| 8 | `11_lear_4windows.py 2024 2025` | CPU | LEAR, average of 4 windows |
+| 9 | `13_test_year.py forecast 2024` | CPU or GPU | naive and Chronos-2 for 2024 (2025 comes from steps 2 and 3) |
+| 10 | `notebooks/07_kaggle_tabpfn.ipynb` | Kaggle, 2 GPUs, ~11 h | TabPFN-2 forecasts |
+| 11 | `10_compare_models.py` | CPU | the results above |
+| 12 | `07_story_plots.py`, `08_price_landscape.py`, `14_more_plots.py`, `15_stage_plots.py` | CPU | figures |
+
+**Final test on 2026:** `12_build_test_year.py`, `notebooks/08_kaggle_tabpfn_2026.ipynb`, then the commands at the top of
+`13_test_year.py`.
 
 **Troubleshooting**
 - *CUDA out of memory* during fine-tuning: add `--batch-size 48`.
@@ -148,35 +205,12 @@ All scripts default to `--market DE_RECENT`. Pass `--market DE` to run the 2012�
 - *A day without 24 rows*: the data step stops on purpose; check daylight-saving handling before continuing.
 - *No CSV found for load forecast*: re-export the CSVs from smard.de with resolution "hour"; check the column.
 
-## Design choices
-
-Full reasoning and trade-offs are in the plan document. In short:
-
-- **No look-ahead.** Covariates are day-ahead forecasts. The context for day D ends at D–1 23:00. Regime thresholds come from the validation year. The test year is never used to choose anything.
-- **Same inputs for zero-shot and fine-tuned models** (85-day context, same covariates), so only the weights differ.
-- **LoRA** (rank 8, learning rate 1e-5, 32 windows per batch). For each data size, the number of steps is chosen on the validation year by evaluating every 100 steps up to 2,000 and keeping the best; the model is then re-fitted on data up to the end of validation with that many steps.
-- **LEAR** is a compact re-implementation of the epftoolbox model (single 2-year calibration window, no ensemble), to avoid installing epftoolbox and TensorFlow.
-- **Metrics:** MAE, rMAE (vs. naive), RMSE, CRPS (2 × average pinball loss over 9 quantiles), 80% interval coverage, one-sided multivariate Diebold–Mariano test. No MAPE (breaks with negative prices).
-- **Regimes:** all, peak (weekdays 08–20), off-peak, high-renewables (above P80 of validation-year wind/solar forecast), spike (above P95 of validation-year price), negative.
-
-## Limitations
-
-- The wind/solar forecast from SMARD is published at 18:00 D−1, after the noon auction: results using it are mildly optimistic.
-- Hourly forecasts, while the day-ahead market moved to 15-minute products in October 2025.
-- One foundation model, one market, LoRA settings mostly at defaults, fine-tuned once.
-- The battery rule is simplified (charging is not forced before discharging).
-- One test year is a limited sample.
-
-## Next steps (the 6-month plan)
-
-- The 15-minute day-ahead market, on the team's own markets and data.
-- Several foundation models compared under the same protocol (TimesFM, Moirai, TiRex, Toto, Chronos-3).
-- Richer covariates: gas and CO₂ prices, cross-border flows, outputs of the team's fundamental models.
-- Fine-tuning strategies: LoRA vs. full, multi-market training, regular refresh, regularization.
-- Probabilistic quality in the tails and combining models (ensembles, quantile averaging).
-
 ## References
 
 - Lago, Marcjasz, De Schutter, Weron (2021). Forecasting day-ahead electricity prices: a review of state-of-the-art algorithms, best practices and an open-access benchmark. Applied Energy. Data: https://zenodo.org/records/4624805
 - Ansari et al. (2025). Chronos-2: From Univariate to Universal Forecasting. arXiv:2510.15821. Code: https://github.com/amazon-science/chronos-forecasting
 - Uniejewski, Weron, Ziel (2018). Variance stabilizing transformations for electricity spot price forecasting. IEEE Trans. Power Systems.
+- Hollmann et al. (2025). Accurate predictions on small data with a tabular foundation model. Nature. (TabPFN-2)
+- Lipiecki, Weron (2026). Foundation models for electricity price forecasting and battery arbitrage. arXiv:2609.00089.
+
+Built with PriorLabs-TabPFN.

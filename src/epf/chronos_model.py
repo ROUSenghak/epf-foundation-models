@@ -3,7 +3,7 @@
 Inputs follow the library's list-of-dicts format:
     {"target": history,                      # prices up to D-1 23:00
      "past_covariates": {name: history},      # covariate values over the same history
-     "future_covariates": {name: day_D}}      # the day-ahead forecasts for day D (known before the auction)
+     "future_covariates": {name: day_D}}      # the day-ahead forecasts for day D (wind + solar: published ~18:00 on D-1)
 """
 
 from __future__ import annotations
