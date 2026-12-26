@@ -5,7 +5,7 @@ untouched. Simplifications against the paper: re-trained every 7 days instead of
 settings, and no input selection.
 
     PYTHONPATH=src python scripts/09_dnn.py tune
-    PYTHONPATH=src python scripts/09_dnn.py forecast
+    PYTHONPATH=src python scripts/09_dnn.py forecast 2024 2025
 """
 import json
 import sys
@@ -140,11 +140,15 @@ def forecast(years=(2024, 2025), weeks=None):
             pred[m, b - pos[0]] = p
         assert np.isfinite(pred).all()
         point = pred.mean(0)
-        print(y, "MAE of each network", np.abs(pred - MD.price[pos]).mean((1, 2)).round(2),
-              "| average of 4:", round(np.abs(point - MD.price[pos]).mean(), 2), flush=True)
+        if y <= 2025:                               # the test year is scored once, by 13_test_year.py
+            print(y, "MAE of each network", np.abs(pred - MD.price[pos]).mean((1, 2)).round(2),
+                  "| average of 4:", round(np.abs(point - MD.price[pos]).mean(), 2), flush=True)
         if weeks is None:
             forecasts.make_frame(MD, pos, point, "dnn").to_parquet(OUT / f"dnn_{y}.parquet", index=False)
 
 
 if __name__ == "__main__":
-    {"tune": tune, "forecast": forecast}[sys.argv[1]]()
+    if sys.argv[1] == "tune":
+        tune()
+    else:
+        forecast([int(y) for y in sys.argv[2:]] or (2024, 2025))
