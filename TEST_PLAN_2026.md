@@ -90,3 +90,8 @@ Gas, coal and CO2 prices were not tested in TabPFN-2.
 - One market and one year. The result may not hold elsewhere.
 
 Built with PriorLabs-TabPFN.
+
+## Notes added after the plan was fixed
+
+- **26 December 2026, before any 2026 price was downloaded:** the test is run now instead of waiting for the year to
+  end. As the Data section allows, it stops on the last complete day available today and will not be extended later.

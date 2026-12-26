@@ -213,6 +213,16 @@ def test_smard_csv_german_format(tmp_path):
     assert s.iloc[0] == pytest.approx(52123.45)
 
 
+def test_smard_csv_german_datum_von_format(tmp_path):
+    (tmp_path / "load.csv").write_text(
+        "Datum von;Datum bis;Netzlast [MWh] Berechnete Auflösungen;Residuallast [MWh] Berechnete Auflösungen\n"
+        "01.02.2026 00:00;01.02.2026 01:00;46.296,66;8.905,06\n"
+        "01.02.2026 01:00;01.02.2026 02:00;44.378,29;5.557,88\n", encoding="utf-8-sig")
+    s = smard.load_csv_load_forecast(tmp_path)
+    assert s.tolist() == [46296.66, 44378.29]
+    assert s.index[0] == pd.Timestamp("2026-01-31 23:00", tz="UTC")
+
+
 def test_smard_csv_english_format(tmp_path):
     """Parse an English-format SMARD CSV (semicolons, dot decimals, Start date column)."""
     csv_content = (

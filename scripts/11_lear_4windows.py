@@ -35,4 +35,4 @@ if __name__ == "__main__":
         p = forecast(md, pos)
         out = config.FORECAST_DIR.parent / "second_year" / f"lear_4windows_{year}.parquet"
         forecasts.make_frame(md, pos, p, "lear_4win").to_parquet(out, index=False)
-        print(year, "MAE", round(np.abs(p - md.price[pos]).mean(), 2))
+        print(year, "saved", len(pos), "days")      # no error shown: the test year is scored once, by 13_test_year.py

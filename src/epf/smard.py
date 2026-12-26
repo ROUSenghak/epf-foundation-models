@@ -127,19 +127,19 @@ def load_csv_load_forecast(csv_dir: Path) -> pd.Series:
             # read as text: with thousands="." pandas would turn "01.02.2024" into the integer 1022024
             df = pd.read_csv(f, sep=";", dtype=str, encoding="utf-8-sig", na_values=["-"])
             date_col = next(c for c in df.columns if "datum" in c.lower())
-            time_col = next(c for c in df.columns if "anfang" in c.lower())
+            time_col = next((c for c in df.columns if "anfang" in c.lower()), None)   # newer files: "Datum von" holds both
             val_cols = [
                 c for c in df.columns
-                if c not in {date_col, time_col} and "ende" not in c.lower()
+                if c not in {date_col, time_col} and "ende" not in c.lower() and "datum" not in c.lower()
             ]
             val_col = val_cols[0]
             df[val_col] = pd.to_numeric(
                 df[val_col].str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
             )
-            ts = pd.to_datetime(
-                df[date_col].str.strip() + " " + df[time_col].str.strip(),
-                format="%d.%m.%Y %H:%M",
-            )
+            when = df[date_col].str.strip()
+            if time_col is not None:
+                when = when + " " + df[time_col].str.strip()
+            ts = pd.to_datetime(when, format="%d.%m.%Y %H:%M")
 
         s = pd.Series(df[val_col].values, index=ts, dtype=float).dropna()
         s.index = s.index.tz_localize(TZ, ambiguous="infer")
