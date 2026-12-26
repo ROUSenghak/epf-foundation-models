@@ -4,7 +4,8 @@ Every day at around noon, an auction sets the German electricity price for each 
 are trained on past German prices and re-trained all the time. **This project asks whether pretrained AI models, never
 trained on German prices, can do better.**
 
-**Short answer so far: yes, in 2024 and 2025.** The final test on 2026 is still sealed.
+**Short answer: yes.** In the final test on 2026, the average of two pretrained models had a 28% lower error than LEAR, the standard
+model. The models and rules were fixed before any 2026 score, and the test was scored once.
 
 ![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/story/20_ranking.png)
 
@@ -23,7 +24,39 @@ trained on German prices, can do better.**
 4. **A second, different model helped.** TabPFN-2 is a pretrained model for tables. The simple average of both misses 19% (2024)
    and 22% (2025) less than LEAR, the standard model.
 5. **So a new exam was needed.** The 2025 results had guided these choices, so 2025 could no longer be the final test. The
-   models were frozen, the rules were published, and 2026 will be scored once.
+   models were frozen, the rules were published, and 2026 was scored once.
+6. **The result held.** 2026 was harder for every model, but the average again beat LEAR, in all 12 months.
+
+## Final test on 2026
+
+1 January to 26 December 2026: 360 days, none left out. Mean absolute error (MAE) in €/MWh. Lower is better.
+
+| Model | MAE | On the 5% highest prices | On negative prices |
+|---|---|---|---|
+| Naive | 39.94 | 98.94 | 44.52 |
+| LEAR, re-trained weekly | 19.03 | 67.86 | 25.38 |
+| LEAR, re-trained daily | 18.48 | 65.46 | 24.60 |
+| DNN | 16.28 | 62.22 | 22.28 |
+| Chronos-2, zero-shot | 15.04 | 58.36 | 22.76 |
+| TabPFN-2, zero-shot | 14.26 | 56.12 | **13.60** |
+| **50/50 average of Chronos-2 and TabPFN-2** | **13.74** | **53.87** | 17.48 |
+
+| Planned comparison | Lower error by | 95% interval of the gain (€/MWh) | DM p-value | Months won | Result |
+|---|---|---|---|---|---|
+| **Main: the average beats LEAR** | 27.8% | 4.23 to 6.36 | < 0.0001 | 12/12 | **Yes** |
+| TabPFN-2 beats LEAR | 25.1% | 3.59 to 5.78 | < 0.0001 | 12/12 | Yes |
+| Chronos-2 beats LEAR | 20.9% | 2.80 to 5.28 | < 0.0001 | 10/12 | Yes |
+| The average beats TabPFN-2 alone | 3.7% | 0.02 to 1.33 | 0.036 | 7/12 | Yes, narrowly |
+| TabPFN-2 beats Chronos-2 | 5.2% | −0.50 to 1.64 | 0.060 | 8/12 | No clear difference |
+| Extra check: the average beats LEAR re-trained daily | 25.7% | 3.77 to 5.71 | < 0.0001 | 12/12 | Yes |
+
+- **The DNN was the best classic model in 2026.** The average's error is about 16% lower than the DNN's. This comparison was not in the
+  plan, so its significance was not tested.
+- **The average is not best everywhere.** On negative prices, TabPFN-2 alone did better.
+- **The 80% range** of the average contained the real price 80.2% of the time. For Chronos-2 alone it was 73.4%, so its range is too narrow.
+
+The rules are in [TEST_PLAN_2026.md](TEST_PLAN_2026.md), and the raw scores in
+[results/DE_RECENT/final_test_2026](results/DE_RECENT/final_test_2026).
 
 ## Results on 2024 and 2025
 
@@ -80,7 +113,7 @@ The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) w
 - **Small look-ahead.** SMARD publishes the wind and solar forecast at about 18:00 on the day before, after the noon auction. All models
   except the naive one use it, so real-world errors would probably be a little higher.
 - **Weekly re-training.** LEAR and the DNN are re-trained weekly, while the best-practice guide asks for daily. The 2026 test also
-  includes a LEAR re-trained daily. The DNN is a lighter version of the published one.
+  includes a LEAR re-trained daily, which the average beat too. The DNN is a lighter version of the published one.
 - **Fine-tuning** was tested with one method (LoRA), one learning rate and one random seed, on 2025 only.
 - **Pretraining data.** Chronos-2 may have seen 2024 prices during its pretraining. This cannot affect 2026.
 - **One market**, with hourly prices, although the auction moved to 15-minute products in October 2025.
@@ -88,7 +121,6 @@ The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) w
 
 ## Next steps
 
-- Score 2026 once, and publish the result whatever it is.
 - Test H4: do the forecasts react to more wind and sun as the real market does?
 - Try other markets, 15-minute prices, and fuel prices in TabPFN-2. Any new idea will need a later year to be tested.
 
