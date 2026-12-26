@@ -95,3 +95,8 @@ Built with PriorLabs-TabPFN.
 
 - **26 December 2026, before any 2026 price was downloaded:** the test is run now instead of waiting for the year to
   end. As the Data section allows, it stops on the last complete day available today and will not be extended later.
+- **26 December 2026, before any 2026 score was computed:** one extra check is added. The best-practice guide by Lago et
+  al. (arXiv:2008.08004) asks for daily re-training, while LEAR is re-trained weekly here, which could make it look
+  weaker than it is. The mix is therefore also compared with the same 4-window LEAR re-trained **every day**, using the
+  same three conditions. The main comparison does not change. If the mix beats the weekly LEAR but not the daily one,
+  both results are reported together and the conclusion says so.

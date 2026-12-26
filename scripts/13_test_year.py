@@ -2,6 +2,7 @@
 
     export PYTHONPATH=src EPF_DATA=data/test_2026
     python scripts/11_lear_4windows.py 2026
+    python scripts/11_lear_4windows.py 2026 --daily
     python scripts/09_dnn.py forecast 2026
     python scripts/13_test_year.py forecast 2026      # naive and Chronos-2
     python scripts/13_test_year.py score 2026         # once
@@ -18,7 +19,8 @@ from epf.experiments import battery_backtest
 
 warnings.filterwarnings("ignore")
 CHRONOS_REVISION = "915ec4364a8c2ad819c5cbfaf17fb092943969b0"
-COMPARISONS = [("mix", "lear"), ("tabpfn2", "lear"), ("chronos2", "lear"), ("mix", "tabpfn2"), ("tabpfn2", "chronos2")]
+COMPARISONS = [("mix", "lear"), ("tabpfn2", "lear"), ("chronos2", "lear"), ("mix", "tabpfn2"), ("tabpfn2", "chronos2"),
+               ("mix", "lear_daily")]          # extra check, added before any 2026 score (see the plan's notes)
 
 command, year = sys.argv[1], int(sys.argv[2])
 config.use_market("DE_RECENT")
@@ -54,7 +56,7 @@ def score():
     left_out = pd.to_datetime(json.loads((config.DATA_DIR / "missing_days.json").read_text()))
     pos = POS[~MD.days[POS].isin(left_out)]
     truth, days = MD.price[pos], MD.days[pos]
-    files = {"tabpfn2": "tabpfn2", "chronos2": "chronos2_zs_covariates", "lear": "lear_4windows", "dnn": "dnn", "naive": "naive"}
+    files = {"tabpfn2": "tabpfn2", "chronos2": "chronos2_zs_covariates", "lear": "lear_4windows", "lear_daily": "lear_4windows_daily", "dnn": "dnn", "naive": "naive"}
     P, Q = {}, {}
     for name, file in files.items():
         f = pd.read_parquet(D / f"{file}_{year}.parquet").sort_values(["day", "hour"])
