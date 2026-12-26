@@ -114,7 +114,7 @@ The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) w
   except the naive one use it, so real-world errors would probably be a little higher.
 - **Weekly re-training.** LEAR and the DNN are re-trained weekly, while the best-practice guide asks for daily. The 2026 test also
   includes a LEAR re-trained daily, which the average beat too. The DNN is a lighter version of the published one.
-- **Fine-tuning** was tested with one method (LoRA), one learning rate and one random seed, on 2025 only.
+- **Fine-tuning** was tested with one method (LoRA), one learning rate and one random seed, on 2025 only. The number of steps was chosen on Mondays only.
 - **Pretraining data.** Chronos-2 may have seen 2024 prices during its pretraining. This cannot affect 2026.
 - **One market**, with hourly prices, although the auction moved to 15-minute products in October 2025.
 - The battery test is simplified: charging is not forced to happen before discharging.
