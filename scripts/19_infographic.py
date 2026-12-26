@@ -1,4 +1,4 @@
-"""Landscape infographic of the study: icons, a diagram of the method and three plots. Uses data up to 2025 only.
+"""Landscape infographic of the study: icons, a diagram of the method and three plots. The 2026 numbers are read from the final test.
 
     PYTHONPATH=src python scripts/19_infographic.py   # writes results/DE_RECENT/figures/story/28_infographic.png and .pdf
 
@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from epf import forecasts
 
@@ -170,6 +171,10 @@ def main():
     print("fine-tuning z-scores (positive = worse)", {k: round(float(v), 2) for k, v in z.items()})
     assert z["ft_3m"] > 1.645 and abs(z["ft_12m"]) < 1.645 and abs(z["ft_48m"]) < 1.645
     assert all(err[a, y] < err["lear", y] for a in ("chronos2", "tabpfn2") for y in stage.YEARS)
+    # the final test on 2026 was scored once by 13_test_year.py: only read its files here
+    final = pd.read_csv(stage.RESULTS / "final_test_2026" / "scores.csv", index_col=0)["MAE"]
+    won = pd.read_csv(stage.RESULTS / "final_test_2026" / "comparisons.csv", index_col=0)
+    assert (won.loc[["mix beats lear", "tabpfn2 beats lear", "chronos2 beats lear"], "result"] == "yes").all()
 
     add(f'<rect width="{W}" height="{H}" fill="{PAGE}"/>')
     add(f'<defs><marker id="head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto">'
@@ -177,7 +182,7 @@ def main():
     add(f'<rect x="56" y="36" width="88" height="88" rx="20" fill="{INK}"/>')
     icon("zap", 100, 80, 52, "#ffd24a")
     text(168, 78, "Can ready-made AI models predict electricity prices?", 48, INK, True)
-    text(168, 117, "Yes, in Germany in 2024 and 2025: they beat the standard model. Fine-tuning one of them, Chronos-2, brought no clear gain.", 25, MUTED)
+    text(168, 117, "Yes: in Germany they beat the standard model, also in the final test on 2026. Fine-tuning one of them, Chronos-2, brought no clear gain.", 25, MUTED)
     flow(P, T)
 
     y, h, w, g = 504, 462, 586, 25
@@ -225,23 +230,24 @@ def main():
         text(cx, base + 49, verdict, 17, MUTED, anchor="middle")
     add(f'<line x1="{X[1] + 28}" x2="{X[1] + w - 28}" y1="{level:.1f}" y2="{level:.1f}" stroke="{INK}" stroke-width="1.8" stroke-dasharray="5 5"/>')
     # C: all models
-    headline(X[2], y, "trophy", PURPLE, f"−{gain[2025]:.0f}% error", "Two AI models together beat the standard one",
-             f"Against LEAR in 2025 (−{gain[2024]:.0f}% in 2024). Error in € per MWh")
+    headline(X[2], y, "trophy", PURPLE, f"−{won.loc['mix beats lear', 'gain %']:.0f}% error", "Two AI models together beat the standard one",
+             f"Final test on 2026, against LEAR (2024: −{gain[2024]:.0f}%, 2025: −{gain[2025]:.0f}%)")
     rows = [("copy", GRAY, "Copy past prices", "naive"), ("network", BROWN, "Neural network", "dnn"), ("sigma", ORANGE, "Standard (LEAR)", "lear"),
             ("activity", BLUE, "Chronos-2", "chronos2"), ("table-2", TEAL, "TabPFN-2", "tabpfn2"), ("merge", PURPLE, "Both together", "mix")]
-    mean = lambda k: (err[k, 2024] + err[k, 2025]) / 2
-    top = mean("naive")
-    bars(X[2], y + 217, w - 165, [(i, c, n, mean(k), k == "mix") for i, c, n, k in rows], 232, top, 41)
-    for col, yr in ((w - 96, 2024), (w - 28, 2025)):
+    room = 152                                              # width of the longest bar
+    bars(X[2], y + 217, 232 + room, [(i, c, n, final[k], k == "mix") for i, c, n, k in rows], 232, final["naive"], 41)
+    text(X[2] + 232, y + 190, "2026, € per MWh", 17, INK, True)
+    for k, r in enumerate(rows):
+        text(X[2] + 232 + room * final[r[3]] / final["naive"] + 10, y + 224 + 41 * k, f"{final[r[3]]:.1f}", 20, INK, True)
+    for col, yr in ((w - 90, 2024), (w - 28, 2025)):
         text(X[2] + col, y + 190, yr, 17, MUTED, anchor="end")
         for k, r in enumerate(rows):
-            text(X[2] + col, y + 224 + 41 * k, f"{err[r[3], yr]:.1f}", 20, INK, r[3] == "mix", "end")
-    text(X[2] + 232, y + 190, "Bar: mean of both years", 16, MUTED)
+            text(X[2] + col, y + 224 + 41 * k, f"{err[r[3], yr]:.1f}", 19, MUTED, anchor="end")
 
     # ---- the years, and the small print
     ty = 1024
     for x, ic, c, years, role in ((56, "database", GRAY, "2018–2023", "History to learn from"), (366, "scale", BLUE, "2024–2025", "Comparing the models"),
-                                  (676, "lock", INK, "2026", "Final test, not scored yet")):
+                                  (676, "trophy", PURPLE, "2026 (to 26 Dec)", "Final test, scored once")):
         badge(ic, x + 26, ty, 26, c)
         text(x + 64, ty - 4, years, 20, INK, True)
         text(x + 64, ty + 19, role, 18, MUTED)
