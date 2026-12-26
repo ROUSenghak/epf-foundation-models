@@ -304,7 +304,7 @@ The test is scored once, and the result is published whatever it is.
 2. LEAR and the DNN are re-trained weekly, while the best-practice guide [1] asks for daily re-training. For one LEAR version
    (728 days, 2025) the difference was small: 12.27 weekly against 12.22 daily.
 3. The DNN is a lighter version of the published one: fewer settings tried and no selection of inputs.
-4. Fine-tuning was tested with one method, one learning rate and one random seed, on 2025 only.
+4. Fine-tuning was tested with one method, one learning rate and one random seed, on 2025 only. The number of steps was chosen on Mondays only.
 5. Fuel prices were not tested in TabPFN-2.
 6. The pretraining data of Chronos-2 may include 2024 prices. This cannot affect 2026.
 7. Only one market is studied.
