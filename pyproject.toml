@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "epf"
 version = "0.1.0"
-description = "Zero-shot vs fine-tuned time-series foundation models for day-ahead electricity price forecasting"
+description = "Pretrained models (Chronos-2, TabPFN-2) against LEAR and a DNN for German day-ahead electricity prices"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",

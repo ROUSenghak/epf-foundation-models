@@ -2,7 +2,7 @@
 
     python scripts/07_story_plots.py            # writes results/DE_RECENT/figures/story/*.png
 
-Needs the forecasts from steps 2-4. Every number in a title is computed from the data.
+Needs the forecasts from steps 2-4 and 11_lear_4windows.py. Every number in a title is computed from the data.
 """
 
 import argparse
@@ -211,51 +211,6 @@ def spike_day(fc: pd.DataFrame) -> None:
     save(fig, "6_spike_day")
 
 
-def typical_week(point: pd.DataFrame, actual: pd.Series) -> None:
-    """Every approach against the real price, in the week whose error is closest to the median week."""
-    rows = [(NAIVE, "Copy past prices", GRAY), (LEAR, "LEAR (classic model)", ORANGE),
-            (ZS, "Chronos-2 (zero-shot)", BLUE), ("chronos2_ft_12m", "Chronos-2, fine-tuned on 12 months", BLUE)]
-    rows = [r for r in rows if r[0] in point]
-    # pick the week by the average error of all approaches shown, so it favours none of them
-    err = point[[m for m, _, _ in rows]].sub(actual, axis=0).abs()
-    monday = pd.to_datetime(err.index.get_level_values("day")).to_period("W-SUN").start_time
-    weekly = err.groupby(monday).mean()[err.groupby(monday).size() == 168].mean(axis=1)
-    week = (weekly - weekly.median()).abs().idxmin()
-    sel = monday == week
-    real, x = actual[sel].to_numpy(), np.arange(168)
-    end = week + pd.Timedelta(days=6)
-
-    height = 8.6
-    fig, first = canvas("Each approach against the real price",
-                        f"A typical week: {week:%-d %B} to {end:%-d %B %Y}. The shaded gap is the error.", height=height)
-    first.remove()
-    axes = fig.subplots(len(rows), 1, sharex=True, sharey=True,
-                        gridspec_kw=dict(left=0.09, right=0.95, top=1 - 1.55 / height, bottom=0.85 / height, hspace=0.42))
-    for ax, (m, name, c) in zip(axes, rows):
-        pred = point.loc[sel, m].to_numpy()
-        ax.fill_between(x, real, pred, color=c, alpha=0.22, lw=0)
-        ax.plot(x, real, color=INK, lw=1.6)
-        ax.plot(x, pred, color=c, lw=2)
-        ax.text(0, 1.06, name, transform=ax.transAxes, fontsize=12.5, fontweight="bold")
-        ax.text(1, 1.06, f"average error €{np.abs(pred - real).mean():.1f}", transform=ax.transAxes, ha="right", fontsize=12)
-        ax.set(xlim=(0, 167))
-        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3, integer=True))
-        ax.spines["bottom"].set_visible(ax is axes[-1])
-    axes[-1].set_xticks(np.arange(12, 168, 24), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
-    fig.supylabel("Price (€/MWh)", x=0.018, fontsize=12, color=MUTED)
-    y = 1 - 1.12 / height
-    for x0, c, t in ((0.05, INK, "Real price"), (0.19, MUTED, "Forecast (coloured line)")):
-        if c == INK:
-            fig.add_artist(plt.Line2D([x0, x0 + 0.025], [y, y], color=c, lw=2.5))
-            fig.text(x0 + 0.033, y, t, va="center", fontsize=11.5)
-        else:
-            for k, col in enumerate((GRAY, ORANGE, BLUE)):
-                fig.add_artist(plt.Line2D([x0 + 0.014 * k, x0 + 0.014 * k + 0.011], [y, y], color=col, lw=2.5))
-            fig.text(x0 + 0.05, y, "Forecast", va="center", fontsize=11.5)
-    save(fig, "7_typical_week")
-    print(f"week {week.date()}: mean error {weekly[week]:.2f}, median week {weekly.median():.2f}")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--market", default="DE_RECENT")
@@ -264,6 +219,9 @@ def main() -> None:
     raw = data.download_market(config.MARKET)
     fc = forecasts.load_all()
     fc = fc[~fc["model"].str.endswith("_quick")]
+    if config.MARKET == "DE_RECENT":        # use the same LEAR as the rest of the project (average of 4 windows)
+        lear = pd.read_parquet(config.RESULTS_DIR / "second_year" / f"lear_4windows_{year}.parquet").assign(model=LEAR)
+        fc = pd.concat([fc[fc["model"] != LEAR], lear], ignore_index=True)
     point = fc.pivot(index=["day", "hour"], columns="model", values="point")
     actual = fc[fc["model"] == ZS].set_index(["day", "hour"])["actual"]
 
@@ -273,7 +231,6 @@ def main() -> None:
     daily_duel(point, actual, year)
     inputs_vs_training(point, actual, year)
     spike_day(fc)
-    typical_week(point, actual)
 
 
 if __name__ == "__main__":

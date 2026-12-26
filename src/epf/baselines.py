@@ -18,7 +18,7 @@ from sklearn.linear_model import Lasso, LassoLarsIC
 from .data import MarketData
 
 PRICE_LAGS = (1, 2, 3, 7)      # days
-COVARIATE_LAGS = (0, 1, 7)     # 0 = the forecast for day D itself (known before the auction)
+COVARIATE_LAGS = (0, 1, 7)     # 0 = the forecast for day D itself (wind + solar: published ~18:00 on D-1)
 
 
 def naive_forecast(data: MarketData, positions: np.ndarray) -> np.ndarray:
