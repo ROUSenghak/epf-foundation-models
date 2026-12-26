@@ -1,6 +1,6 @@
 """One figure per stage of the project, for notebooks/00_full_story.ipynb. Uses 2018-2025 only (2026 is the sealed test).
 
-    PYTHONPATH=src python scripts/15_stage_plots.py        # writes results/DE_RECENT/figures/story/7_*.png and 15_*.png to 23_*.png
+    PYTHONPATH=src python scripts/15_stage_plots.py        # writes results/DE_RECENT/figures/story/7_*.png and 15_*.png to 24_*.png
 
 Every number in a title is computed from the data.
 """
@@ -299,6 +299,47 @@ def information_first(T):
     return {n: np.round(v, 2).tolist() for n, v in e.items()}
 
 
+def error_shapes(P, T):
+    """Distribution of forecast minus real price for every model, 2024 and 2025 together, all on the same scale."""
+    rows = [("naive", "Copy past prices", GRAY), ("dnn", "DNN", "#8a6d3b"), ("lear", "LEAR", ORANGE),
+            ("chronos2", "Chronos-2", BLUE), ("tabpfn2", "TabPFN-2", AQUA), ("mix", "Both AIs together", "#7b4fd0")]
+    err = {m: np.concatenate([(P[m, y] - T[y]).ravel() for y in YEARS]) for m, _, _ in rows}
+    real = np.concatenate([T[y].ravel() for y in YEARS])
+    grid = np.linspace(-60, 60, 600)
+    dens = {m: kde(e, grid, 2.0) for m, e in err.items()}
+    unit = max(d.max() for d in dens.values()) / 1.45
+    near = {m: 100 * (np.abs(e) <= 10).mean() for m, e in err.items()}
+    height = 8.0
+    fig, ax = canvas(f"Both AIs together land within €10 of the real price {near['mix']:.0f}% of the time",
+                     "Forecast minus real price, every hour of 2024 and 2025. Taller and narrower is better.", height=height,
+                     note="Errors beyond ±€60 are not shown.")
+    fig.subplots_adjust(left=0.23, right=0.80, top=1 - 1.75 / height)
+    ax.plot([0, 0], [0, len(rows) - 0.1], color=MUTED, lw=1, ls=(0, (6, 4)), zorder=60)
+    for i, (m, name, c) in enumerate(rows):
+        base, d = len(rows) - 1 - i, dens[m] / unit
+        ax.fill_between(grid, base, base + d, color="white", lw=0, zorder=2 * i)
+        ax.fill_between(grid, base, base + d, color=c, alpha=0.28, lw=0, zorder=2 * i)
+        ax.plot(grid, base + d, color=c, lw=2, zorder=2 * i + 1)
+        bold = "bold" if m == "mix" else "normal"
+        ax.text(-63, base + 0.1, name, ha="right", fontsize=12.5, fontweight=bold)
+        ax.text(70, base + 0.1, f"{near[m]:.0f}%", ha="center", fontsize=12.5, fontweight=bold)
+        ax.text(84, base + 0.1, f"{err[m].mean():+.1f}".replace("-", "−").replace("+0.0", "0.0"), ha="center", fontsize=12.5, fontweight=bold)
+    top = len(rows) - 0.02
+    ax.text(70, top, "Within\n€10", ha="center", fontsize=11, color=MUTED)
+    ax.text(84, top, "Average\nlean (€)", ha="center", fontsize=11, color=MUTED)
+    ax.text(-3, top, "too low", ha="right", fontsize=11.5, color=MUTED)
+    ax.text(3, top, "too high", ha="left", fontsize=11.5, color=MUTED)
+    ax.set(xlim=(-60, 60), ylim=(0, len(rows) - 0.1), yticks=[], xlabel="Forecast minus real price (€/MWh)")
+    ax.set_xticks([-60, -40, -20, 0, 20, 40, 60], ["−60", "−40", "−20", "0", "+20", "+40", "+60"])
+    save(fig, "24_error_shapes")
+    lo, hi = np.quantile(real, [0.05, 0.95])
+    return pd.DataFrame({m: {"mean": e.mean(), "median": np.median(e), "within 10": near[m], "too high %": 100 * (e > 0).mean(),
+                             "50+ too high %": 100 * (e > 50).mean(), "50+ too low %": 100 * (e < -50).mean(),
+                             "beyond 60 %": 100 * (np.abs(e) > 60).mean(), "lean, top 5% prices": e[real >= hi].mean(),
+                             "lean, below zero": e[real < 0].mean(), "lean 2024": (P[m, 2024] - T[2024]).mean(),
+                             "lean 2025": (P[m, 2025] - T[2025]).mean()} for m, e in err.items()}).T.round(2)
+
+
 def typical_week(P, T, year=2025):
     """Every model against the real price, in the full week whose error is closest to the median week."""
     rows = [("naive", "Copy past prices", GRAY), ("dnn", "DNN (neural network)", "#8a6d3b"), ("lear", "LEAR (classic model)", ORANGE),
@@ -352,3 +393,4 @@ if __name__ == "__main__":
     print(idea_scores(P, T))
     print(typical_week(P, T))
     print(information_first(T))
+    print(error_shapes(P, T).to_string())
