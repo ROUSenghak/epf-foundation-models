@@ -1,0 +1,7 @@
+comparison,gain,gain %,95% low,95% high,DM p,months won,result
+mix beats lear,5.29,27.8,4.23,6.36,0.0,12/12,yes
+tabpfn2 beats lear,4.77,25.1,3.59,5.78,0.0,12/12,yes
+chronos2 beats lear,3.99,20.9,2.8,5.28,0.0,10/12,yes
+mix beats tabpfn2,0.52,3.7,0.02,1.33,0.0362,7/12,yes
+tabpfn2 beats chronos2,0.79,5.2,-0.5,1.64,0.0597,8/12,no clear difference
+mix beats lear_daily,4.74,25.7,3.77,5.71,0.0,12/12,yes
