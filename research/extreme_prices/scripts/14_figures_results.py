@@ -61,7 +61,7 @@ def evt_diagnostics():
         lim = [u, max(g.max(), e.max()) + u]
         axs[r, 2].plot(lim, lim, color="#555555", lw=0.8)
         axs[r, 2].set(title="Fitted against observed quantiles", xlabel=f"Generalised Pareto ({unit})", ylabel=f"Observed ({unit})")
-    save(fig, "07_evt_diagnostics", "Bands: 95%, pointwise. The mean-excess band ignores dependence; the band for ξ resamples clusters separated by 24 h.")
+    save(fig, "07_evt_diagnostics", "Bands: 95%, pointwise. The mean-excess band ignores dependence; the band for ξ resamples clusters separated by 24 h.", boxes=axs)
 
 
 @fig_(8)
@@ -71,7 +71,7 @@ def uncertainty():
     S = {"Width of the 80% range": width[p0], "Disagreement between the two models": disagree[p0]}
     fig, axs = plt.subplots(1, 3, figsize=(10.5, 3.5))
     idx = stats.block_days(len(p0), 7, 300)
-    for (k, s), mk, c in zip(S.items(), "os", (COLOR["mix"], "#555555")):
+    for (k, s), mk, c in zip(S.items(), "Ds", (COLOR["mix"], "#555555")):
         b = np.ceil(10 * st.rankdata(s).reshape(s.shape) / s.size).astype(int)
         for ax, v, f in ((axs[0], err, 1), (axs[1], yh, 100)):
             est = [f * v[b == j].mean() for j in range(1, 11)]
@@ -92,7 +92,7 @@ def uncertainty():
     axs[2].set(title="At the same distance to the limit", xlabel="Forecast against the limit (%)", ylabel="High hours (%)", xticks=range(6), xticklabels=[f"{a} to {b}" for a, b in zip(bins, bins[1:])])
     axs[2].tick_params(axis="x", labelsize=7)
     axs[2].legend(title="80% range")
-    save(fig, "08_uncertainty_and_disagreement", "July 2024 – December 2026, hours. Bars: 95% intervals, resampling weeks. Groups under 20 hours are left out.")
+    save(fig, "08_uncertainty_and_disagreement", "July 2024 – December 2026, hours. Bars: 95% intervals, resampling weeks. Groups under 20 hours are left out.", boxes=[axs[:2], axs[2:]])
 
 
 @fig_(9)
@@ -178,7 +178,7 @@ def regimes():
     t = pd.read_csv(METRICS / "regimes_evaluation.csv").set_index("model")
     v = pd.read_csv(METRICS / "regimes_validation.csv").set_index("model")
     names = {"soft": "Regimes, weighted by probability", "hard": "Regimes, most likely one", "median": "Regimes, median of the mixture", "direct correction": "Correction without regimes", "oracle": "True regime known (not a forecast)"}
-    fig, axs = plt.subplots(1, 4, figsize=(11, 2.9), sharey=True)
+    fig, axs = plt.subplots(1, 4, figsize=(11, 3.2), sharey=True)
     for ax, (c, l) in zip(axs, (("MAE", "All hours"), ("MAE normal", "Normal hours"), ("MAE high", "High hours"), ("MAE negative", "Negative hours"))):
         for i, k in enumerate(names):
             col = "#b0b0b0" if k == "oracle" else COLOR["mix"]
@@ -188,8 +188,8 @@ def regimes():
         ax.set(title=l, xlabel="Change in error against the mix (%)", yticks=range(len(names)), yticklabels=names.values())
         ax.margins(x=0.15)
     axs[0].invert_yaxis()
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside upper right", ncols=2)
-    save(fig, "13_regime_forecasts", "Left of zero = smaller mean absolute error than the 50/50 mix.")
+    axs[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncols=2)
+    save(fig, "13_regime_forecasts", "Left of zero = smaller mean absolute error than the 50/50 mix.", boxes=[axs])
 
 
 @fig_(14)
@@ -224,7 +224,7 @@ def battery_fig():
         axs[1].plot(s.loc[order, k], range(7), mk, color=c, ms=6, label=names.get(k, k))
     axs[1].set(title="Under other assumptions", xlabel="Share of perfect foresight (%)", yticks=range(7), yticklabels=["Base case", "No wear cost", "Wear 15 €/MWh", "Efficiency 80%", "1 MWh", "4 MWh", "2 cycles per day"])
     axs[1].invert_yaxis()
-    axs[1].legend(loc="upper center", bbox_to_anchor=(0.45, -0.16), ncols=4, columnspacing=1.0, handletextpad=0.2, fontsize=7.8)
+    axs[1].legend(loc="upper center", bbox_to_anchor=(0.45, -0.18), ncols=4, columnspacing=1.0, handletextpad=0.2, fontsize=7.8)
     save(fig, "15_battery", "Simulation: one battery that does not move prices, no fees or limits beyond those stated.")
 
 
@@ -269,13 +269,13 @@ def cases():
         ax.set_title("\n".join([*lines, line]) if r.case[0].isdigit() else ("\n".join([*lines, line])[0].upper() + "\n".join([*lines, line])[1:]) + f"\n{pd.Timestamp(r.day):%-d %b %Y}", fontsize=8.5)
         ax.set_xticks(range(0, 24, 6))
     for ax in axs.flat[len(t):]:
-        ax.set_visible(False)
+        ax.axis("off")
+    axs.flat[-1].legend(*axs[0, 0].get_legend_handles_labels(), loc="center", fontsize=10)
     axs[0, 3].tick_params(labelbottom=True)
     for ax in axs[1]:
         ax.set_xlabel("Delivery hour")
     for ax in axs[:, 0]:
         ax.set_ylabel("Price (€/MWh)")
-    fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="outside upper center", ncols=4)
     save(fig, "17_case_studies", "Days picked by rule (scripts/13_cases.py). Each panel has its own price scale.")
 
 
@@ -331,7 +331,7 @@ def timing():
             ax.plot(np.arange(3) + dx, v, mk + "-", color=(c, INK)[k], ms=7, label=lab)
             if k == 0:
                 for i, x in enumerate(v):
-                    ax.annotate(f"{x:.2f}", (i + dx, x), (0, -14), textcoords="offset points", ha="center", fontsize=8.5, color=INK)
+                    ax.annotate(f"{x:.2f}", (i + dx, x), (-3, 7), textcoords="offset points", ha="right", fontsize=8.5, color=INK)
         ax.set(title=title + ", 2026", ylabel="Average precision", ylim=(0, 1), xlim=(-0.35, 2.35), xticks=range(3), xticklabels=ticks)
         ax.tick_params(axis="x", labelsize=7.5)
         ax.legend(loc="lower right")
@@ -343,7 +343,7 @@ def timing():
     axs[2].tick_params(axis="x", labelsize=7)
     axs[2].grid(axis="x", visible=False)
     g = lambda n, k: "{diff:+.2f} [{low:+.2f}, {high:+.2f}]".format(**d[(d.event == n) & (d.score == "direct") & (d.comparison == k)].iloc[0])
-    save(fig, "20_information_timing", f"Same model in all three cases. Gain from weather, read directly: high {g('high', 'W - A')}, negative {g('neg', 'W - A')}. Weather: Open-Meteo (CC BY 4.0).")
+    save(fig, "20_information_timing", f"Same model in all three cases. Gain from weather, read directly: high {g('high', 'W - A')}, negative {g('neg', 'W - A')}. Weather: Open-Meteo (CC BY 4.0).", boxes=[axs[:2], axs[2:]])
 
 
 if __name__ == "__main__":
