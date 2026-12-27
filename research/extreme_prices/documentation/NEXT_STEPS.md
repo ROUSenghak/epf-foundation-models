@@ -18,6 +18,6 @@ In order of expected value.
 
 ## In the main study
 
-8. **The README says real-world errors would be "a little higher"** without the late wind and solar forecast. For Chronos-2 the increase is 61% (24.2 against 15.0 €/MWh in 2026), or 21% with archived weather.
-   The sentence should be corrected; I have left the original text alone.
+8. **Done on 27 December 2026.** The README said real-world errors would be "a little higher" without the late wind and solar forecast. For Chronos-2 the increase is 61% (24.2 against 15.0 €/MWh in 2026), or 21% with archived weather.
+   The README, METHODOLOGY.md and the full-story notebook now give these numbers. The older posters and the LinkedIn files still have the old sentence.
 9. **The docstring in `src/epf/data.py`** calls both forecasts "available before the auction". For wind and solar that is wrong.
