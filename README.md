@@ -7,7 +7,7 @@ trained on German prices, can do better.**
 **Short answer: yes.** In the final test on 2026, the average of two pretrained models had a 28% lower error than LEAR, the standard
 model. The models and rules were fixed before any 2026 score, and the test was scored once.
 
-![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/story/20_ranking.png)
+![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/paper_style/20_ranking.png)
 
 **Where to start**
 - [notebooks/00_full_story.ipynb](notebooks/00_full_story.ipynb): the whole project step by step, in simple language
@@ -146,6 +146,7 @@ src/epf/
   metrics.py        MAE, rMAE, RMSE, CRPS, coverage, regimes, Diebold-Mariano test
   experiments.py    merit-order response, battery backtest
   plots.py          figures of the first study
+  figstyle.py       figure style of the whole project, after the Chronos-2 paper
 scripts/            01 to 15, see "Run order"
 notebooks/          00 is the full story; 01 to 06 are the first study; 07 and 08 run TabPFN-2 on Kaggle
 results/DE_RECENT/  forecasts, checks, tables and figures
@@ -232,7 +233,7 @@ After any later change: `git add . && git commit -m "..." && git push`, then re-
 | 9 | `13_test_year.py forecast 2024` | CPU or GPU | naive and Chronos-2 for 2024 (2025 comes from steps 2 and 3) |
 | 10 | `notebooks/07_kaggle_tabpfn.ipynb` | Kaggle, 2 GPUs, ~11 h | TabPFN-2 forecasts |
 | 11 | `10_compare_models.py` | CPU | the results above |
-| 12 | `07_story_plots.py`, `08_price_landscape.py`, `14_more_plots.py`, `15_stage_plots.py` | CPU | figures |
+| 12 | `07_story_plots.py`, `08_price_landscape.py`, `14_more_plots.py`, `15_stage_plots.py`, then `20_paper_style.py`, `21_paper_style_story.py` | CPU | figures; the last two draw them in the style used here |
 
 **Final test on 2026:** `12_build_test_year.py`, `notebooks/08_kaggle_tabpfn_2026.ipynb`, then the commands at the top of
 `13_test_year.py`.
