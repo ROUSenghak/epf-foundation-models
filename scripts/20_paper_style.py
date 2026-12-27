@@ -3,7 +3,7 @@
     PYTHONPATH=src python scripts/20_paper_style.py        # writes results/DE_RECENT/figures/story/29_paper_style.png and .pdf
 
 The style: rounded panels with a bold letter, grey bars with one purple highlight, 95% error bars, thin grid,
-a different marker per model, and forecasts in red over the real values in dark blue. Uses 2024 and 2025 only.
+one colour and one marker per model, and forecasts over the real values in dark blue. Uses 2024 and 2025 only.
 """
 import importlib.util
 from pathlib import Path
@@ -12,9 +12,10 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import to_rgb
 from matplotlib.patches import FancyBboxPatch
 
-from epf import config, forecasts
+from epf import config, figstyle, forecasts
 
 spec = importlib.util.spec_from_file_location("stage", Path(__file__).with_name("15_stage_plots.py"))
 stage = importlib.util.module_from_spec(spec)
@@ -24,7 +25,9 @@ MD, YEARS, points = stage.MD, stage.YEARS, stage.points
 # Colours read from the paper's figures
 PURPLE, LILAC, GREY, EDGE = "#916cb4", "#b49bcc", "#bdbdbd", "#4d4d4d"
 ORANGE, GREEN, SKY = "#d55e00", "#009e73", "#47a2de"
-REAL, PRED, BAND = "#2c3e50", "#e74c3c", "#f5b7b1"
+REAL = "#2c3e50"
+KEYS = {"naive": "naive", "dnn": "dnn", "lear": "lear", "chronos2": "chronos", "tabpfn2": "tabpfn", "mix": "mix"}
+COLORS, MARKERS = ({k: d[v] for k, v in KEYS.items()} for d in (figstyle.COLOR, figstyle.MARKER))          # the same in every figure of the project
 NAMES = {"naive": "Naive", "dnn": "DNN", "lear": "LEAR", "chronos2": "Chronos-2", "tabpfn2": "TabPFN-2", "mix": "Both AIs"}
 
 plt.rcdefaults()
@@ -49,6 +52,11 @@ def axes(fig, x, y, w, h, **kw):
     return fig.add_axes((x / W, y / H, w / W, h / H), **kw)
 
 
+def tint(color, strength):
+    """The colour mixed with white."""
+    return tuple(1 - strength * (1 - c) for c in to_rgb(color))
+
+
 def week_draws(n, B=4000):
     """Day numbers for B resamples of whole weeks."""
     start = np.random.default_rng(config.SEED).integers(0, n - 6, (B, n // 7 + 1))
@@ -59,8 +67,8 @@ def interval(x):
     return np.percentile(x, [2.5, 97.5], axis=0)
 
 
-def skill_bars(ax, daily, title, purple, split=None):
-    """Error removed compared with the naive forecast, in %. `split` = (model, value reached without the forecasts)."""
+def skill_bars(ax, daily, title, best, color, split=None):
+    """Error removed compared with the naive forecast, in %. `best` is drawn in `color`. `split` = (model, value reached without the forecasts)."""
     draws = week_draws(len(daily))
     naive = daily["naive"].to_numpy()
     skill = {}
@@ -70,12 +78,12 @@ def skill_bars(ax, daily, title, purple, split=None):
     order = sorted(skill, key=lambda m: skill[m][0])
     for i, m in enumerate(order):
         v, (lo, hi) = skill[m]
-        ax.bar(i, v, 0.86, color=PURPLE if m == purple else GREY, ec=EDGE, lw=0.8)
+        ax.bar(i, v, 0.86, color=color if m == best else GREY, ec=EDGE, lw=0.8)
         if split and m == split[0]:
-            ax.bar(i, v - split[1], 0.86, bottom=split[1], color=LILAC, ec=EDGE, lw=0.8)
+            ax.bar(i, v - split[1], 0.86, bottom=split[1], color=tint(color, 0.45), ec=EDGE, lw=0.8)
         ax.errorbar(i, v, [[v - lo], [hi - v]], color="#333333", lw=1, capsize=2.5)
-        ax.text(i, 2, f"{v:.0f}%", ha="center", va="bottom", fontsize=9, color="white" if m == purple else "#222222", fontweight="bold")
-    ax.set_title(title, fontweight="bold", pad=8)
+        ax.text(i, 2, f"{v:.0f}%", ha="center", va="bottom", fontsize=9, color="white" if m == best else "#222222", fontweight="bold")
+    ax.set_title(title, pad=8)
     ax.set(ylim=(0, 82), xlim=(-0.6, len(order) - 0.4), yticks=range(0, 81, 20))
     ax.set_xticks(range(len(order)), [NAMES.get(m, m) for m in order], rotation=38, ha="right", rotation_mode="anchor")
     ax.yaxis.tick_right()
@@ -100,7 +108,8 @@ def beats(daily, a, b):
 def error_by_hour(ax, P, T):
     truth = np.concatenate([T[y] for y in YEARS])
     draws = week_draws(len(truth), 1000)
-    for m, c, mk in (("lear", ORANGE, "o"), ("tabpfn2", GREEN, "^"), ("chronos2", LILAC, "d"), ("mix", PURPLE, "D")):
+    for m in ("lear", "tabpfn2", "chronos2", "mix"):
+        c, mk = COLORS[m], MARKERS[m]
         e = np.abs(np.concatenate([P[m, y] for y in YEARS]) - truth)
         lo, hi = interval(np.stack([e[d].mean(0) for d in draws]))
         ax.fill_between(range(24), lo, hi, color=c, alpha=0.12, lw=0)
@@ -118,7 +127,7 @@ def duel(ax, daily, year):
     lim = (1, 400)
     assert min(x.min(), y.min()) > lim[0] and max(x.max(), y.max()) < lim[1]          # no day is cut off
     ax.plot(lim, lim, color="#444444", lw=0.9, ls="--")
-    ax.scatter(x[~win], y[~win], s=13, color="#7f7f7f", alpha=0.55, lw=0, label=f"LEAR wins ({(~win).sum()})")
+    ax.scatter(x[~win], y[~win], s=13, color=ORANGE, alpha=0.55, lw=0, label=f"LEAR wins ({(~win).sum()})")
     ax.scatter(x[win], y[win], s=13, color=PURPLE, alpha=0.6, lw=0, label=f"Both AIs win ({win.sum()})")
     ax.set(xscale="log", yscale="log", xlim=lim, ylim=lim, xlabel="LEAR, daily error (€/MWh)")
     ax.set_xticks([3, 10, 30, 100], ["3", "10", "30", "100"])
@@ -134,9 +143,9 @@ def week(ax, low, first, kind, T, point, q, legend):
     s = slice(first, first + 7)
     pos = MD.positions("2025-01-01", "2025-12-31")[s]
     t = pd.date_range(MD.days[pos[0]], periods=168, freq="h")
-    ax.fill_between(t, q[s, :, 0].ravel(), q[s, :, -1].ravel(), color=BAND, lw=0, label="10%–90% interval")
+    ax.fill_between(t, q[s, :, 0].ravel(), q[s, :, -1].ravel(), color=tint(PURPLE, 0.3), lw=0, label="10%–90% interval")
     ax.plot(t, T[s].ravel(), color=REAL, lw=1.4, label="Real price")
-    ax.plot(t, point[s].ravel(), color=PRED, lw=1.4, label="Forecast")
+    ax.plot(t, point[s].ravel(), color=PURPLE, lw=1.4, label="Forecast")
     ax.set_title(f"{kind} week of 2025 (error {np.abs(point[s] - T[s]).mean():.1f} €/MWh)")
     ax.margins(x=0.01)
     ax.grid(True)
@@ -168,14 +177,14 @@ def main():
 
     for k, y in enumerate(YEARS):
         ax = axes(fig, 0.6 + 3.45 * k, 9.2, 2.6, 2.3)
-        order, skill = skill_bars(ax, daily[y], f"All models, {y}", "mix")
+        order, skill = skill_bars(ax, daily[y], f"All models, {y}", "mix", PURPLE)
         if not beats(daily[y], "mix", order[-2]):
             bracket(ax, len(order) - 2, len(order) - 1, max(skill[m][1][1] for m in order[-2:]) + 4, "n.s.")
     ax = axes(fig, 7.5, 9.2, 2.6, 2.3)
-    skill_bars(ax, tuned, "Chronos-2 only, 2025", "Zero-shot", ("Zero-shot", price_only))
+    skill_bars(ax, tuned, "Chronos-2 only, 2025", "Zero-shot", COLORS["chronos2"], ("Zero-shot", price_only))
     ax.set_ylabel("Error removed vs. naive (%)", fontweight="bold")
     ax.yaxis.set_label_position("right")
-    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, fc=c, ec=EDGE, lw=0.6) for c in (PURPLE, LILAC)],
+    ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, fc=c, ec=EDGE, lw=0.6) for c in (COLORS["chronos2"], tint(COLORS["chronos2"], 0.45))],
               labels=["Past prices only", "+ demand, wind, solar"], loc="upper left", frameon=False, fontsize=8,
               handlelength=1, handleheight=1, bbox_to_anchor=(-0.04, 1.03), ncol=2, columnspacing=0.9, handletextpad=0.4)
 
