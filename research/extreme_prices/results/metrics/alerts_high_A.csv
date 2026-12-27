@@ -1,0 +1,22 @@
+score,rule,TP,FP,FN,TN,precision,recall,F1,F2,balanced_acc,MCC,alert_hours,false_alarm_h_per_30d,false_alarm_days_per_30d,days_detected,episodes_detected,ten_most_severe
+naive: point,cut-off from validation,64,143,98,8335,0.309,0.395,0.347,0.374,0.689,0.335,207,11.917,3.583,25/52,27/58,5/10
+naive: point,forecast beyond the limit,50,93,112,8385,0.35,0.309,0.328,0.316,0.649,0.316,143,7.75,2.667,18/52,19/58,5/10
+naive: scaled,cut-off from validation,64,153,98,8325,0.295,0.395,0.338,0.37,0.689,0.327,217,12.75,3.917,24/52,26/58,5/10
+lear_A: point,cut-off from validation,70,166,92,8312,0.297,0.432,0.352,0.396,0.706,0.343,236,13.833,5.167,38/52,41/58,8/10
+lear_A: point,forecast beyond the limit,4,1,158,8477,0.8,0.025,0.048,0.031,0.512,0.139,5,0.083,0.083,3/52,3/58,0/10
+lear_A: scaled,cut-off from validation,117,317,45,8161,0.27,0.722,0.393,0.541,0.842,0.425,434,26.417,7.75,47/52,51/58,10/10
+chronos_A: point,cut-off from validation,104,255,58,8223,0.29,0.642,0.399,0.516,0.806,0.416,359,21.25,5.417,42/52,46/58,10/10
+chronos_A: point,forecast beyond the limit,34,37,128,8441,0.479,0.21,0.292,0.236,0.603,0.309,71,3.083,0.75,13/52,13/58,4/10
+chronos_A: scaled,cut-off from validation,126,371,36,8107,0.254,0.778,0.382,0.55,0.867,0.428,497,30.917,6.583,44/52,50/58,10/10
+chronos_A: range,cut-off from validation,102,213,60,8265,0.324,0.63,0.428,0.53,0.802,0.437,315,17.75,4.75,39/52,43/58,9/10
+mix_A: point,cut-off from validation,97,220,65,8258,0.306,0.599,0.405,0.503,0.786,0.413,317,18.333,5.167,41/52,45/58,9/10
+mix_A: point,forecast beyond the limit,22,11,140,8467,0.667,0.136,0.226,0.162,0.567,0.296,33,0.917,0.417,9/52,9/58,3/10
+mix_A: scaled,cut-off from validation,127,354,35,8124,0.264,0.784,0.395,0.562,0.871,0.439,481,29.5,7.417,48/52,54/58,10/10
+chronos_A: probability,cut-off from validation,102,213,60,8265,0.324,0.63,0.428,0.53,0.802,0.437,315,17.75,4.75,39/52,43/58,9/10
+CLASSIFIER (selected),cut-off from validation,124,339,38,8139,0.268,0.765,0.397,0.558,0.863,0.437,463,28.25,7.25,46/52,50/58,9/10
+"CLASSIFIER, recalibrated",cut-off from validation,117,289,45,8189,0.288,0.722,0.412,0.555,0.844,0.441,406,24.083,6.5,46/52,50/58,9/10
+"best direct score, isotonic",cut-off from validation,142,537,20,7941,0.209,0.877,0.338,0.535,0.907,0.41,679,44.75,9.5,50/52,56/58,10/10
+lgbm (long),cut-off from validation,109,267,53,8211,0.29,0.673,0.405,0.532,0.821,0.426,376,22.25,7.083,45/52,49/58,9/10
+rf (long),cut-off from validation,112,245,50,8233,0.314,0.691,0.432,0.557,0.831,0.451,357,20.417,5.5,44/52,48/58,9/10
+logit_l1 (long),cut-off from validation,125,328,37,8150,0.276,0.772,0.407,0.568,0.866,0.446,453,27.333,6.667,48/52,52/58,9/10
+logit_l2 (long),cut-off from validation,121,337,41,8141,0.264,0.747,0.39,0.547,0.854,0.428,458,28.083,7.167,45/52,49/58,9/10

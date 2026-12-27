@@ -1,0 +1,16 @@
+score,rule,TP,FP,FN,TN,precision,recall,F1,F2,balanced_acc,MCC,alert_hours,false_alarm_h_per_30d,false_alarm_days_per_30d,days_detected,episodes_detected,ten_most_severe
+naive: point,cut-off from validation,64,143,98,8335,0.309,0.395,0.347,0.374,0.689,0.335,207,11.917,3.583,25/52,27/58,5/10
+naive: point,forecast beyond the limit,50,93,112,8385,0.35,0.309,0.328,0.316,0.649,0.316,143,7.75,2.667,18/52,19/58,5/10
+naive: scaled,cut-off from validation,64,153,98,8325,0.295,0.395,0.338,0.37,0.689,0.327,217,12.75,3.917,24/52,26/58,5/10
+chronos_W: point,cut-off from validation,130,249,32,8229,0.343,0.802,0.481,0.633,0.887,0.512,379,20.75,5.083,47/52,52/58,10/10
+chronos_W: point,forecast beyond the limit,47,15,115,8463,0.758,0.29,0.42,0.331,0.644,0.463,62,1.25,0.333,18/52,19/58,8/10
+chronos_W: scaled,cut-off from validation,147,373,15,8105,0.283,0.907,0.431,0.629,0.932,0.492,520,31.083,6.5,50/52,56/58,10/10
+chronos_W: range,cut-off from validation,133,230,29,8248,0.366,0.821,0.507,0.658,0.897,0.537,363,19.167,4.667,46/52,50/58,10/10
+chronos_W: probability,cut-off from validation,130,235,32,8243,0.356,0.802,0.493,0.642,0.887,0.522,365,19.583,4.75,46/52,50/58,10/10
+CLASSIFIER (selected),cut-off from validation,143,230,19,8248,0.383,0.883,0.535,0.7,0.928,0.571,373,19.167,4.917,50/52,55/58,10/10
+"CLASSIFIER, recalibrated",cut-off from validation,139,199,23,8279,0.411,0.858,0.556,0.705,0.917,0.584,338,16.583,4.417,49/52,54/58,10/10
+"best direct score, isotonic",cut-off from validation,152,523,10,7955,0.225,0.938,0.363,0.574,0.938,0.443,675,43.583,8.75,50/52,56/58,10/10
+lgbm (long),cut-off from validation,139,221,23,8257,0.386,0.858,0.533,0.689,0.916,0.565,360,18.417,4.417,48/52,54/58,10/10
+rf (long),cut-off from validation,134,206,28,8272,0.394,0.827,0.534,0.678,0.901,0.56,340,17.167,4.083,46/52,51/58,10/10
+logit_l1 (long),cut-off from validation,141,219,21,8259,0.392,0.87,0.54,0.699,0.922,0.573,360,18.25,5.0,49/52,54/58,10/10
+logit_l2 (long),cut-off from validation,144,251,18,8227,0.365,0.889,0.517,0.69,0.93,0.558,395,20.917,5.083,49/52,54/58,10/10

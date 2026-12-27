@@ -86,3 +86,79 @@ t[t.scale == "width"].pivot(index="event", columns="tail", values="log_loss").lo
 - **The tail of raw prices is not stable.** Its shape changes from bounded (2022) to heavy (2024). A return level computed from it says little about next year.""",
 "The Pareto tail could still pay off for much rarer levels or with a shorter history. For negative prices, the price floor cuts the tail off. The same shape is assumed for all hours.",
 "Tail theory describes past errors well but adds nothing measurable for tomorrow's alarm. The useful ingredient is the width of the forecast range."])
+
+BOOKS[3] = ("03_detecting_extremes", "Can we raise an alarm the day before?", [
+"Does a trained classifier find extreme hours better than a simple check of a good price forecast? Do uncertainty and disagreement help? And how much depends on information that arrives after the auction? (RQ3, RQ4, RQ7)",
+"A classifier costs work: features, training, monthly re-fits. The honest opponent is free: take the price forecast and look how close it comes to the limit.",
+r"""**Direct scores** from a forecast $\hat P$ with quantiles $\hat q$, limit $u$ and 90-day median $m$:
+
+$$\hat P-u,\qquad \frac{\hat P-u}{u-m},\qquad \frac{\hat q_{.5}-u}{\hat q_{.9}-\hat q_{.5}}$$
+
+**Average precision** adds up precision over all steps of recall: $AP=\sum_n (R_n-R_{n-1})\,P_n$. Guessing gives the share of extreme hours. **Log loss** and **Brier score** judge the probabilities themselves.""",
+"Three information settings. *Retrospective*: with the wind and solar forecast published after the auction. *Strict*: without it. *Strict + weather*: with our own wind and solar forecast from archived weather runs at least 48 hours old. 2026 was not used to choose models, but it is not an untouched test year.",
+"Logistic regression, random forest and boosted trees, re-fitted monthly on past days. Model, settings, baseline and alarm cut-off were chosen on July 2024 – December 2025. Differences: 95% intervals from resampling blocks of 7 days, Holm correction over eight planned tests.",
+[("code", '''S = selected()
+print("chosen classifier:", S["classifier"]["high"]["B"])
+print("chosen direct score:", S["baseline"]["high"]["B"])
+y = event("high")[0]
+clf = best_detector("high", first=EVAL[0], last=EVAL[1])[pos]
+direct = direct_scores("high")[S["baseline"]["high"]["B"]][pos]
+print("AP classifier %.3f, direct %.3f, guessing %.3f" % (ev.ap(y[pos].ravel(), clf.ravel()), ev.ap(y[pos].ravel(), direct.ravel()), y[pos].mean()))
+r = stats.paired_bootstrap(ev.ap, y[pos], clf, direct, B=200)
+print("difference %.3f, 95%% interval [%.3f, %.3f] (200 draws here, 1,000 in the study)" % (r["diff"], r["low"], r["high"]))''')],
+[("code", 'show("09_precision_recall")'), ("code", 'pd.read_csv(METRICS / "hypothesis_tests.csv")[["id", "comparison", "A", "B", "diff", "low", "high", "p_holm", "supported"]].round(3)'), ("code", 'show("12_hypothesis_tests")'),
+ ("markdown", "**What does the late forecast buy?** The same model with three sets of information:"), ("code", 'show("20_information_timing")'),
+ ("markdown", "**Which inputs matter?** One group of inputs at a time, and combinations:"), ("code", 'show("11_ablation")'), ("code", 'show("10_calibration")'), ("code", 'show("17_case_studies")')],
+"""- **No clear winner.** For high prices the classifier is ahead by 0.06, but the interval runs from −0.09 to 0.21. For negative prices there is no useful gain.
+- **Uncertainty and disagreement do not improve the ranking** once the point forecasts are known. For negative prices they may improve the probabilities a little (log loss 0.057 to 0.052, a secondary result).
+- **Information helped more than refinement.** Going from strict inputs to archived weather raises AP for high prices from 0.40 to 0.62. None of the refinements tested came near that.
+- **Alarms are possible in time, but noisy.** With weather data the alarm caught 50 of 52 high-price days; 59 other alarm days had no high hour.
+- **Some spikes stay invisible.** On 20 January 2025 the selected classifier gave 1.3%, and only 1 of 37 scores crossed its alarm limit. Demand was high and there was little wind and sun. But since 2023, 41 earlier hours had been about as tight, and 36 of them stayed below their limit.""",
+"Only 52 high-price days in 2026, so differences below about 0.12 cannot be seen. The alarm cut-off drifted: 24 false hours per 30 days instead of 10. TabPFN-2 has no strict version.",
+"Start with a good price forecast and read the alarm from it. Spend effort on inputs that arrive before the auction, not on a more complex detector."])
+
+BOOKS[4] = ("04_regimes_failures_value", "Better forecasts, warnings of failure, and money", [
+"Can event probabilities improve the price forecast itself? Can we tell when the forecast will fail badly? And does a battery owner notice any of it? (RQ6, RQ8, forecast failure)",
+"The mix underestimates high prices by about 100 €/MWh on average in those hours. Knowing the regime should allow a correction. And even if it does not, a warning before a bad forecast has value.",
+r"""**Soft regime mixture:** one correction $g_k$ per regime (negative, normal, high), weighted by its predicted probability:
+
+$$\hat P^{soft}=\hat P+s\sum_k\pi_k\,g_k(x)$$
+
+**Risk and coverage:** drop the share $1-c$ of hours with the highest doubt and measure the error of the rest.""",
+"The mix and all probabilities use the late wind and solar forecast (retrospective). The battery is a simulation: 1 MW, 2 MWh, 90% efficiency, one cycle a day, 5 €/MWh wear. It does not move prices.",
+"Ridge regressions per regime, compared with one correction without regimes and with an oracle that knows the regime. Failure = error above the 95% quantile of the last 90 days. The battery schedule is optimised on the forecast and paid at the real price.",
+[("code", '''d = md.pos("2026-06-24")
+mix = forecast("mix")[0]
+for name, f in (("mix", mix[d]), ("perfect foresight", md.price[d])):
+    s = battery.schedule(f)
+    print(f"{name:18s} buys at {np.flatnonzero(s < -0.01)}, sells at {np.flatnonzero(s > 0.01)}, earns {s @ md.price[d] - 5 * np.clip(s, 0, None).sum():.0f} EUR")''')],
+[("code", 'show("13_regime_forecasts")'), ("code", 'pd.read_csv(METRICS / "regimes_evaluation.csv").set_index("model").round(2)'), ("code", 'show("08_uncertainty_and_disagreement")'), ("code", 'show("14_risk_coverage")'),
+ ("code", 'pd.read_csv(METRICS / "failures_evaluation.csv").set_index("score").round(3)'), ("code", 'show("15_battery")'), ("code", 'pd.read_csv(METRICS / "alert_value_evaluation.csv").round(2)')],
+"""- **Regimes trade one error for another.** High hours improve by 30%, the other 98% get worse. The total does not improve.
+- **A correction without regimes had the lowest error** (13.29 against 13.74). It was not a planned test, so it is an idea for 2027, not a finding.
+- **The width of the forecast range is the best warning.** Dropping the 20% most doubtful hours cuts the error from 13.7 to about 9.8. A trained failure classifier does not beat it.
+- **The battery hardly cares.** It needs the cheapest and the dearest hours, not their exact price. The mix already reaches 97.6% of perfect foresight.
+- **Probabilities pay off when protection is cheap.** At 5% of the avoided loss they are worth about twice as much as asking whether the forecast crosses the limit. At 50% or more, this advantage is gone for high prices.""",
+"Errors on extreme hours alone reward exaggeration and are shown for description only. One small battery, no fees, no intraday trading. The euro amounts were never earned.",
+"Use the width of the range as the warning light, and probabilities instead of yes/no alarms. Do not expect a battery that shifts energy within a day to pay for spike detection."])
+
+
+def build(k):
+    name, title, parts = BOOKS[k]
+    nb = nbf.v4.new_notebook(metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})
+    md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
+    nb.cells = [md(f"# {title}\n\n*Part {k} of 4. The results come from saved forecasts; nothing large is trained here.*"), code(SETUP)]
+    for i, (h, p) in enumerate(zip(HEAD, parts), 1):
+        if isinstance(p, str):
+            nb.cells.append(md(f"## {i}. {h}\n\n{p}"))
+        else:
+            nb.cells.append(md(f"## {i}. {h}"))
+            nb.cells += [(md if t == "markdown" else code)(c) for t, c in p]
+    NotebookClient(nb, timeout=300, kernel_name="python3", resources={"metadata": {"path": str(HERE)}}).execute()
+    nbf.write(nb, HERE / f"{name}.ipynb")
+    print(name, "done", flush=True)
+
+
+if __name__ == "__main__":
+    for k in [int(a) for a in sys.argv[1:]] or BOOKS:
+        build(k)

@@ -1,0 +1,14 @@
+score,rule,TP,FP,FN,TN,precision,recall,F1,F2,balanced_acc,MCC,alert_hours,false_alarm_h_per_30d,false_alarm_days_per_30d,days_detected,episodes_detected,ten_most_severe
+naive: point,cut-off from validation,140,97,322,8081,0.591,0.303,0.401,0.336,0.646,0.401,237,8.083,1.25,38/88,38/90,6/10
+naive: point,forecast beyond the limit,246,253,216,7925,0.493,0.532,0.512,0.524,0.751,0.484,499,21.083,2.917,60/88,60/90,9/10
+chronos_W: point,cut-off from validation,294,62,168,8116,0.826,0.636,0.719,0.667,0.814,0.712,356,5.167,0.833,60/88,61/90,9/10
+chronos_W: point,forecast beyond the limit,228,30,234,8148,0.884,0.494,0.633,0.541,0.745,0.647,258,2.5,0.5,47/88,47/90,9/10
+chronos_W: range,cut-off from validation,300,64,162,8114,0.824,0.649,0.726,0.678,0.821,0.718,364,5.333,0.75,63/88,63/90,9/10
+chronos_W: probability,cut-off from validation,300,62,162,8116,0.829,0.649,0.728,0.679,0.821,0.721,362,5.167,0.75,63/88,63/90,9/10
+CLASSIFIER (selected),cut-off from validation,358,167,104,8011,0.682,0.775,0.725,0.754,0.877,0.71,525,13.917,2.417,69/88,70/90,9/10
+"CLASSIFIER, recalibrated",cut-off from validation,327,102,135,8076,0.762,0.708,0.734,0.718,0.848,0.72,429,8.5,1.583,67/88,68/90,9/10
+"best direct score, isotonic",cut-off from validation,285,57,177,8121,0.833,0.617,0.709,0.651,0.805,0.704,342,4.75,0.75,58/88,58/90,9/10
+rf (long),cut-off from validation,351,140,111,8038,0.715,0.76,0.737,0.75,0.871,0.722,491,11.667,2.167,69/88,70/90,9/10
+lgbm (long),cut-off from validation,353,120,109,8058,0.746,0.764,0.755,0.76,0.875,0.741,473,10.0,2.0,71/88,72/90,9/10
+logit_l2 (long),cut-off from validation,370,196,92,7982,0.654,0.801,0.72,0.766,0.888,0.706,566,16.333,2.75,73/88,74/90,9/10
+logit_l1 (long),cut-off from validation,379,203,83,7975,0.651,0.82,0.726,0.78,0.898,0.714,582,16.917,2.917,76/88,78/90,9/10

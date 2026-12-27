@@ -119,6 +119,13 @@ The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) w
 - **One market**, with hourly prices, although the auction moved to 15-minute products in October 2025.
 - The battery test is simplified: charging is not forced to happen before discharging.
 
+## Extension: can extreme prices be seen coming?
+
+A follow-up study in [research/extreme_prices](research/extreme_prices/README.md) asks whether very high and negative prices can at least be flagged the day before. In short:
+- With data available before the auction, an alarm caught 50 of the 52 high-price days of 2026, but it also warned on 59 other days.
+- None of eight planned refinements (trained classifiers, tail theory, regime models and others) clearly beat its simple alternative.
+- It also measured the look-ahead named above. Without the late wind and solar forecast, the 2026 error of Chronos-2 is 24.2 instead of 15.0 €/MWh. With archived weather forecasts it is 18.2.
+
 ## Next steps
 
 - Test H4: do the forecasts react to more wind and sun as the real market does?

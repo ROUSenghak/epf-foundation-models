@@ -3,7 +3,8 @@
 ## Of the evidence
 
 1. **2026 is not an untouched test year.** Its forecast errors were published before this study began, and the rolling definition of a high
-   price was chosen partly because of 2026 prices. Models, settings, baselines and cut-offs were chosen without 2026.
+   price was chosen partly because of 2026 prices. Models, settings, baselines and cut-offs were chosen without 2026. For settings A and W and for 200 €/MWh, the choices were frozen after
+   the 2026 results of setting B were known; the written rule left no freedom.
 2. **Few independent events.** 162 high hours in 2026 fall on 52 days. A difference in average precision between two detectors is only visible
    from about 0.12 on. "Inconclusive" is therefore a common and honest answer here, not a sign that two methods are equal.
 3. **One market.** Germany-Luxembourg, day-ahead. Nothing here says how the methods do in the intraday or balancing markets or elsewhere.
@@ -19,7 +20,8 @@
 7. **Vintages cannot be checked.** SMARD shows the latest value it holds. A few demand forecasts may have been revised after the auction, so
    even setting A is not proven to be exact.
 8. **Setting W is a cautious stand-in.** Its weather runs are at least 48 hours old; a trader at noon has newer ones. In setting W the classifier is also
-   trained on the published wind + solar forecast before May 2024 and on the stand-in afterwards, so it may trust that input too much.
+   trained on the published wind + solar forecast before May 2024 and on the stand-in afterwards, so it may trust that input too much. The constants of the stand-in (ridge 30, 450 days, half-life 180 days, turbine curve) were set once by hand and
+   never varied, so they are not tuned, and other values might do better. The script does print its gap to the published forecast in 2026.
 9. **Missing drivers.** No outages, no fuel or carbon prices, no neighbouring markets, no reserve margin. Some spikes come from these.
 10. **Chronos-2 may have seen part of the price history** during pretraining, most likely for the years before 2025.
 
