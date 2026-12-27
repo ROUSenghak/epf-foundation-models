@@ -1,0 +1,63 @@
+event,input,AP lost,sd
+neg,group D,0.4236,0.0503
+neg,chronos_p_above,0.3338,0.0445
+neg,group B,0.1144,0.0124
+neg,group A,0.0122,0.0063
+neg,renewable_share,0.0056,0.0022
+neg,residual_load,0.0052,0.0025
+neg,group E,0.0037,0.0005
+neg,group C,0.0034,0.0032
+neg,residual_day_min,0.0029,0.0014
+neg,renewables,0.0028,0.0011
+neg,sunday_or_holiday,0.0024,0.0012
+neg,residual_rank_90d,0.0017,0.0011
+neg,diff_chronos_lear,0.0017,0.0003
+neg,absdiff_day_chronos_lear,0.0014,0.0003
+neg,residual_day_max,0.0013,0.0016
+neg,saturday,0.0012,0.0002
+neg,residual_change_d1,0.0011,0.0013
+neg,year_cos,0.0008,0.0007
+neg,load,0.0007,0.0006
+neg,absdiff_chronos_lear,0.0007,0.0002
+neg,lear_margin,0.0007,0.001
+neg,price_lag7,0.0006,0.0004
+neg,chronos_mae_7d,0.0005,0.0005
+neg,chronos_q99_margin,0.0005,0.0008
+neg,lear_mae_7d,0.0004,0.0004
+neg,chronos_bias_7d,0.0004,0.0007
+neg,price_lag1,0.0004,0.0011
+neg,price_lag2,0.0003,0.0012
+neg,lear_day_min,0.0003,0.0009
+neg,residual_ramp3,0.0002,0.0001
+neg,year_sin,0.0002,0.0002
+neg,residual_ramp1,0.0002,0.0001
+neg,price_d1_max,0.0001,0.0002
+neg,days_since_event,0.0001,0.0002
+neg,u_level,0.0001,0.0001
+neg,price_vol_28d,0.0001,0.0001
+neg,chronos_cover_30d,0.0001,0.0005
+neg,price_mean_7d,0.0,0.0
+neg,lear_day_max,0.0,0.0
+neg,price_same_hour_7d,0.0,0.001
+neg,chronos_day_max,0.0,0.0001
+neg,price_vol_7d,0.0,0.0001
+neg,lear_bias_7d,0.0,0.0
+neg,load_change_d7,0.0,0.0001
+neg,price_mean_28d,0.0,0.0
+neg,hour_sin1,0.0,0.0
+neg,hour_cos2,0.0,0.0
+neg,hour_cos1,0.0,0.0
+neg,hour_sin2,0.0,0.0
+neg,chronos_tail_ratio,-0.0001,0.0001
+neg,chronos_margin,-0.0002,0.0008
+neg,event_days_30d,-0.0002,0.0009
+neg,price_d1_last,-0.0002,0.0
+neg,event_days_7d,-0.0003,0.0006
+neg,chronos_asym,-0.0005,0.0004
+neg,chronos_up,-0.0006,0.0004
+neg,chronos_day_min,-0.0007,0.0004
+neg,price_ramp_d1,-0.0009,0.0003
+neg,price_d1_min,-0.0012,0.0005
+neg,chronos_width,-0.0013,0.0006
+neg,chronos_exceed,-0.0016,0.0005
+neg,chronos_q01_margin,-0.0025,0.0012

@@ -1,0 +1,38 @@
+score,highest value of the day,cut-off,alarm hours,extreme hours found
+naive: point (B),-181.8528,-20.0229,,0
+naive: scaled (B),-0.6074,-0.1438,,0
+lear: point (B),-189.1076,-52.9091,,0
+lear: scaled (B),-0.6316,-0.4718,,0
+dnn: point (B),-190.6236,-48.8768,,0
+dnn: scaled (B),-0.6367,-0.435,,0
+chronos: point (B),-210.5448,-49.0581,,0
+chronos: scaled (B),-0.7032,-0.4183,,0
+chronos: range (B),-5.7756,-1.3414,,0
+tabpfn: point (B),-155.1837,-50.6428,,0
+tabpfn: scaled (B),-0.5183,-0.4362,,0
+tabpfn: range (B),-1.5921,-1.4317,,0
+mix: point (B),-183.4519,-49.8054,,0
+mix: scaled (B),-0.6127,-0.43,,0
+mix: range (B),-2.7354,-1.4051,,0
+chronos: probability (B),0.0034,0.0594,,0
+lear_A: point (A),-212.2136,-54.0228,,0
+lear_A: scaled (A),-0.7088,-0.5013,,0
+chronos_A: point (A),-214.0523,-50.4393,,0
+chronos_A: scaled (A),-0.7149,-0.4353,,0
+chronos_A: range (A),-3.1197,-0.951,,0
+mix_A: point (A),-213.133,-53.5545,,0
+mix_A: scaled (A),-0.7119,-0.4757,,0
+chronos_A: probability (A),0.0077,0.1108,,0
+chronos_W: point (W),-221.0948,-48.7167,,0
+chronos_W: scaled (W),-0.7385,-0.4276,,0
+chronos_W: range (W),-7.5224,-1.3315,,0
+chronos_W: probability (W),0.0003,0.0595,,0
+selected classifier (B),0.0135,0.0449,,0
+selected classifier (A),0.0071,0.1004,,0
+selected classifier (W),0.0031,0.0849,,0
+lgbm (B),0.0159,0.0408,,0
+rf (B),0.1621,0.1517,17,1
+logit_l1 (B),0.0758,0.0918,,0
+logit_l2 (B),0.0889,0.1045,,0
+mix + gpd residual tail (B),0.0032,0.0186,,0
+mix + empirical residual tail (B),0.0043,0.0191,,0

@@ -1,0 +1,125 @@
+# Written by scripts/17_select.py from the validation period (July 2024 - December 2025) only.
+classifier:
+  high:
+    B:
+      kind: lgbm
+      params: {}
+      span: short
+      validation_AP: 0.7029
+    A:
+      kind: logit_l2
+      params:
+        C: 1.0
+      span: long
+      validation_AP: 0.3537
+    W:
+      kind: logit_l2
+      params:
+        C: 1.0
+      span: long
+      validation_AP: 0.617
+  neg:
+    B:
+      kind: logit_l2
+      params:
+        C: 0.01
+      span: long
+      validation_AP: 0.9068
+    A:
+      kind: logit_l2
+      params:
+        C: 0.01
+      span: long
+      validation_AP: 0.7315
+    W:
+      kind: logit_l2
+      params:
+        C: 0.01
+      span: long
+      validation_AP: 0.873
+  high200:
+    B:
+      kind: lgbm
+      params:
+        num_leaves: 15
+        n_estimators: 300
+      span: long
+      validation_AP: 0.7421
+baseline:
+  high:
+    B: 'tabpfn: scaled'
+    A: 'mix_A: scaled'
+    W: 'chronos_W: scaled'
+  neg:
+    B: 'mix: range'
+    A: 'mix_A: point'
+    W: 'chronos_W: probability'
+  high200:
+    B: 'mix: range'
+regime_detectors:
+  high:
+    kind: lgbm
+    params: {}
+    span: short
+    validation_AP: 0.7029
+  neg:
+    kind: logit_l2
+    params:
+      C: 0.01
+    span: short
+    validation_AP: 0.9015
+  high200:
+    kind: rf
+    params: {}
+    span: short
+    validation_AP: 0.6737
+control_ABC:
+  high:
+    kind: lgbm
+    params:
+      num_leaves: 15
+      n_estimators: 300
+    span: short
+    validation_AP: 0.7232
+  neg:
+    kind: logit_l2
+    params:
+      C: 1.0
+    span: short
+    validation_AP: 0.8907
+  high200:
+    kind: logit_l2
+    params:
+      C: 1.0
+    span: short
+    validation_AP: 0.6875
+families:
+  high:
+    lgbm:
+      num_leaves: 15
+      n_estimators: 300
+    rf: {}
+    logit_l1:
+      C: 0.3
+    logit_l2:
+      C: 0.1
+  neg:
+    rf: {}
+    lgbm:
+      num_leaves: 15
+      n_estimators: 300
+    logit_l2:
+      C: 0.1
+    logit_l1:
+      C: 0.03
+  high200:
+    lgbm:
+      num_leaves: 15
+      n_estimators: 300
+    rf: {}
+    logit_l2:
+      C: 1.0
+    logit_l1:
+      C: 0.3
+failure_classifier: classifier (lgbm)
+failure_baseline: width / limit

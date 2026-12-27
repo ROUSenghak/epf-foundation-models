@@ -1,0 +1,8 @@
+event,setting,event days,caught,alert days without any event hour,recall (hours),precision (hours),false hours per 30 days
+high,A,52,46,87,0.765,0.268,28.25
+high,W,52,50,59,0.883,0.383,19.167
+high,B,52,52,55,0.944,0.349,23.75
+neg,A,88,60,19,0.587,0.683,10.5
+neg,W,88,69,29,0.775,0.682,13.917
+neg,B,88,76,19,0.818,0.765,9.667
+high200,B,159,144,31,0.94,0.787,28.25

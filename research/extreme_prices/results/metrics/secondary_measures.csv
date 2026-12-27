@@ -1,0 +1,13 @@
+comparison,measure,A,B,diff,low,high
+high: classifier against isotonic direct score,"Brier, sign reversed",-0.00964,-0.01227,0.00263,0.00047,0.00568
+high: classifier against isotonic direct score,"log loss, sign reversed",-0.03206,-0.04367,0.01161,0.00274,0.0209
+high: classifier against isotonic direct score,ROC-AUC,0.99012,0.98334,0.00678,-0.00103,0.01504
+high: ABCDE against ABC,"Brier, sign reversed",-0.00964,-0.00928,-0.00037,-0.00101,0.00021
+high: ABCDE against ABC,"log loss, sign reversed",-0.03206,-0.03043,-0.00163,-0.00338,2e-05
+high: ABCDE against ABC,ROC-AUC,0.99012,0.99141,-0.00129,-0.00248,-0.00039
+neg: classifier against isotonic direct score,"Brier, sign reversed",-0.01591,-0.01552,-0.0004,-0.00115,0.00032
+neg: classifier against isotonic direct score,"log loss, sign reversed",-0.05418,-0.05205,-0.00213,-0.00505,0.00199
+neg: classifier against isotonic direct score,ROC-AUC,0.99202,0.99072,0.0013,-0.00048,0.00492
+neg: ABCDE against ABC,"Brier, sign reversed",-0.01529,-0.01582,0.00053,-0.00165,0.00283
+neg: ABCDE against ABC,"log loss, sign reversed",-0.05218,-0.05087,-0.00131,-0.00772,0.00548
+neg: ABCDE against ABC,ROC-AUC,0.99287,0.99217,0.00069,-0.00074,0.00229

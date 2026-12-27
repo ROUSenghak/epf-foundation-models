@@ -1,0 +1,4 @@
+/results/predictions/parts/
+/results/predictions/detectors/
+/results/predictions/*.npy
+__pycache__/

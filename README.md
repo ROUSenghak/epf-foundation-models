@@ -7,7 +7,7 @@ trained on German prices, can do better.**
 **Short answer: yes.** In the final test on 2026, the average of two pretrained models had a 28% lower error than LEAR, the standard
 model. The models and rules were fixed before any 2026 score, and the test was scored once.
 
-![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/story/20_ranking.png)
+![Average error of every model in 2024 and 2025](results/DE_RECENT/figures/paper_style/20_ranking.png)
 
 **Where to start**
 - [notebooks/00_full_story.ipynb](notebooks/00_full_story.ipynb): the whole project step by step, in simple language
@@ -111,13 +111,21 @@ The code can also run on the older epftoolbox benchmark (Germany, 2012–2017) w
 ## Limitations
 
 - **Small look-ahead.** SMARD publishes the wind and solar forecast at about 18:00 on the day before, after the noon auction. All models
-  except the naive one use it, so real-world errors would probably be a little higher.
+  except the naive one use it, so real-world errors would be clearly higher. For Chronos-2 in 2026, the error was 61% higher without this
+  forecast, and 21% higher with weather forecasts that were available before the auction. The average of both models was not tested this way.
 - **Weekly re-training.** LEAR and the DNN are re-trained weekly, while the best-practice guide asks for daily. The 2026 test also
   includes a LEAR re-trained daily, which the average beat too. The DNN is a lighter version of the published one.
 - **Fine-tuning** was tested with one method (LoRA), one learning rate and one random seed, on 2025 only. The number of steps was chosen on Mondays only.
 - **Pretraining data.** Chronos-2 may have seen 2024 prices during its pretraining. This cannot affect 2026.
 - **One market**, with hourly prices, although the auction moved to 15-minute products in October 2025.
 - The battery test is simplified: charging is not forced to happen before discharging.
+
+## Extension: can extreme prices be seen coming?
+
+A follow-up study in [research/extreme_prices](research/extreme_prices/README.md) asks whether very high and negative prices can at least be flagged the day before. In short:
+- With data available before the auction, an alarm caught 50 of the 52 high-price days of 2026, but it also warned on 59 other days.
+- None of eight planned refinements (trained classifiers, tail theory, regime models and others) clearly beat its simple alternative.
+- It also measured the look-ahead named above. Without the late wind and solar forecast, the 2026 error of Chronos-2 is 24.2 instead of 15.0 €/MWh. With archived weather forecasts it is 18.2.
 
 ## Next steps
 
@@ -139,6 +147,7 @@ src/epf/
   metrics.py        MAE, rMAE, RMSE, CRPS, coverage, regimes, Diebold-Mariano test
   experiments.py    merit-order response, battery backtest
   plots.py          figures of the first study
+  figstyle.py       figure style of the whole project, after the Chronos-2 paper
 scripts/            01 to 15, see "Run order"
 notebooks/          00 is the full story; 01 to 06 are the first study; 07 and 08 run TabPFN-2 on Kaggle
 results/DE_RECENT/  forecasts, checks, tables and figures
@@ -225,7 +234,7 @@ After any later change: `git add . && git commit -m "..." && git push`, then re-
 | 9 | `13_test_year.py forecast 2024` | CPU or GPU | naive and Chronos-2 for 2024 (2025 comes from steps 2 and 3) |
 | 10 | `notebooks/07_kaggle_tabpfn.ipynb` | Kaggle, 2 GPUs, ~11 h | TabPFN-2 forecasts |
 | 11 | `10_compare_models.py` | CPU | the results above |
-| 12 | `07_story_plots.py`, `08_price_landscape.py`, `14_more_plots.py`, `15_stage_plots.py` | CPU | figures |
+| 12 | `07_story_plots.py`, `08_price_landscape.py`, `14_more_plots.py`, `15_stage_plots.py`, then `20_paper_style.py`, `21_paper_style_story.py` | CPU | figures; the last two draw them in the style used here |
 
 **Final test on 2026:** `12_build_test_year.py`, `notebooks/08_kaggle_tabpfn_2026.ipynb`, then the commands at the top of
 `13_test_year.py`.

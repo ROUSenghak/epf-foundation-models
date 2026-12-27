@@ -1,0 +1,18 @@
+score,rule,TP,FP,FN,TN,precision,recall,F1,F2,balanced_acc,MCC,alert_hours,false_alarm_h_per_30d,false_alarm_days_per_30d,days_detected,episodes_detected,ten_most_severe
+naive: point,cut-off from validation,140,97,322,8081,0.591,0.303,0.401,0.336,0.646,0.401,237,8.083,1.25,38/88,38/90,6/10
+naive: point,forecast beyond the limit,246,253,216,7925,0.493,0.532,0.512,0.524,0.751,0.484,499,21.083,2.917,60/88,60/90,9/10
+lear_A: point,cut-off from validation,216,87,246,8091,0.713,0.468,0.565,0.502,0.728,0.559,303,7.25,1.417,56/88,56/90,9/10
+lear_A: point,forecast beyond the limit,128,23,334,8155,0.848,0.277,0.418,0.32,0.637,0.471,151,1.917,0.5,38/88,38/90,9/10
+chronos_A: point,cut-off from validation,209,97,253,8081,0.683,0.452,0.544,0.485,0.72,0.536,306,8.083,1.25,47/88,48/90,9/10
+chronos_A: point,forecast beyond the limit,180,68,282,8110,0.726,0.39,0.507,0.429,0.691,0.514,248,5.667,0.833,46/88,46/90,9/10
+chronos_A: range,cut-off from validation,216,105,246,8073,0.673,0.468,0.552,0.498,0.727,0.541,321,8.75,1.167,49/88,50/90,9/10
+mix_A: point,cut-off from validation,218,96,244,8082,0.694,0.472,0.562,0.504,0.73,0.553,314,8.0,1.417,54/88,55/90,9/10
+mix_A: point,forecast beyond the limit,153,31,309,8147,0.832,0.331,0.474,0.376,0.664,0.51,184,2.583,0.5,42/88,42/90,9/10
+chronos_A: probability,cut-off from validation,214,104,248,8074,0.673,0.463,0.549,0.494,0.725,0.538,318,8.667,1.167,49/88,50/90,9/10
+CLASSIFIER (selected),cut-off from validation,271,126,191,8052,0.683,0.587,0.631,0.604,0.786,0.614,397,10.5,1.583,60/88,60/90,9/10
+"CLASSIFIER, recalibrated",cut-off from validation,254,107,208,8071,0.704,0.55,0.617,0.575,0.768,0.603,361,8.917,1.25,57/88,57/90,9/10
+"best direct score, isotonic",cut-off from validation,222,100,240,8078,0.689,0.481,0.566,0.512,0.734,0.556,322,8.333,1.417,54/88,55/90,9/10
+rf (long),cut-off from validation,238,95,224,8083,0.715,0.515,0.599,0.546,0.752,0.588,333,7.917,1.25,53/88,53/90,9/10
+lgbm (long),cut-off from validation,260,121,202,8057,0.682,0.563,0.617,0.583,0.774,0.6,381,10.083,2.083,57/88,57/90,9/10
+logit_l2 (long),cut-off from validation,265,113,197,8065,0.701,0.574,0.631,0.595,0.78,0.616,378,9.417,1.583,59/88,59/90,9/10
+logit_l1 (long),cut-off from validation,255,109,207,8069,0.701,0.552,0.617,0.576,0.769,0.603,364,9.083,1.5,58/88,58/90,9/10

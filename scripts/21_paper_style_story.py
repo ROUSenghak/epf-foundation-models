@@ -39,11 +39,10 @@ base = script("20_paper_style.py")                          # imported last: it 
 stage, MD, YEARS, points, kde = base.stage, base.MD, base.YEARS, base.points, base.stage.kde
 interval, week_draws = base.interval, base.week_draws
 PURPLE, LILAC, GREY, EDGE, ORANGE, GREEN, SKY = base.PURPLE, base.LILAC, base.GREY, base.EDGE, base.ORANGE, base.GREEN, base.SKY
-REAL, PRED, BAND, BLUE, MID, INK, MUTED = base.REAL, base.PRED, base.BAND, "#0072b2", "#7f7f7f", "#222222", "#555555"
+REAL, BLUE, MID, INK, MUTED = base.REAL, "#0072b2", "#7f7f7f", "#222222", "#555555"
 PURPLES = LinearSegmentedColormap.from_list("purples", ["#ffffff", "#e9e1f1", "#cdbce0", "#b49bcc", "#916cb4", "#6a4691", "#3f2560"])
 NAMES = {"naive": "Naive", "dnn": "DNN", "lear": "LEAR", "chronos2": "Chronos-2", "tabpfn2": "TabPFN-2", "mix": "Both AIs"}
-COLORS = {"naive": MID, "dnn": BLUE, "lear": ORANGE, "chronos2": LILAC, "tabpfn2": GREEN, "mix": PURPLE}
-MARKERS = {"lear": "o", "tabpfn2": "^", "chronos2": "d", "mix": "D"}
+COLORS, MARKERS, tint = base.COLORS, base.MARKERS, base.tint          # one colour and one marker per model, as in every figure of the project
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 OUT = config.FIG_DIR / "paper_style"
 SOURCE = "Data: Bundesnetzagentur | SMARD.de (CC BY 4.0), German day-ahead market."
@@ -129,7 +128,7 @@ def f1_error_density():
     fig = sheet(6.6, 4.1)
     ax = place(fig, 0.85, 0.75, 6.25, 3.6)
     grid = np.linspace(-80, 80, 600)
-    for m, c in (("naive", MID), ("lear", ORANGE), ("chronos2", PURPLE)):
+    for m, c in (("naive", MID), ("lear", ORANGE), ("chronos2", BLUE)):
         d = kde(err[m], grid, 2.5)
         ax.fill_between(grid, d, color=c, alpha=0.12, lw=0)
         ax.plot(grid, d, color=c, lw=1.7, label=f"{NAMES[m]} ({near[m]:.0f}%)")
@@ -206,8 +205,8 @@ def f4_daily_duel():
     fig = sheet(5.0, 5.1)
     ax = place(fig, 0.85, 0.75, 4.65, 4.55)
     ax.plot(lim, lim, color="#444444", lw=0.9, ls="--")
-    ax.scatter(x[~win], y[~win], s=17, color=MID, alpha=0.55, lw=0, label=f"LEAR wins ({(~win).sum()})")
-    ax.scatter(x[win], y[win], s=17, color=PURPLE, alpha=0.65, lw=0, label=f"Chronos-2 wins ({win.sum()})")
+    ax.scatter(x[~win], y[~win], s=17, color=ORANGE, alpha=0.55, lw=0, label=f"LEAR wins ({(~win).sum()})")
+    ax.scatter(x[win], y[win], s=17, color=BLUE, alpha=0.55, lw=0, label=f"Chronos-2 wins ({win.sum()})")
     k = int(y.argmax())
     ax.annotate(f"{MD.days[POS[2025][k]]:%-d %B}", (x[k], y[k]), (-7, 0), textcoords="offset points", ha="right", va="center", fontsize=8.5)
     t = [3, 5, 10, 20, 50, 100]
@@ -232,13 +231,13 @@ def f5_inputs_vs_training():
     fig = sheet(5.6, 4.2)
     ax = place(fig, 0.75, 1.15, 4.65, 3.7)
     for i, (n, d) in enumerate(e.items()):
-        bars(ax, i, d.mean(), d, PURPLE if i == 1 else GREY, light=i == 1)
+        bars(ax, i, d.mean(), d, BLUE if i == 1 else GREY, light=i == 1)
     ax.axhline(lear, color=ORANGE, lw=1.4, ls="--", label=f"LEAR ({lear:.1f})")
     ax.set(xlim=(-0.6, 4.6), ylim=(0, 21), yticks=range(0, 21, 5))
     slanted(ax, list(e))
     right_axis(ax, "Mean absolute error (€/MWh)")
-    ax.set_title("Chronos-2, 2025", fontweight="bold")
-    ax.legend(loc="upper center", frameon=False)
+    ax.set_title("Chronos-2, 2025")
+    ax.legend(loc="upper center")
     save(fig, "5_inputs_vs_training")
     v = [d.mean() for d in e.values()]
     return ("Better inputs helped, fine-tuning did not.",
@@ -254,9 +253,9 @@ def f6_spike_day():
     top = int(real.argmax())
     fig = sheet(6.6, 4.1)
     ax = place(fig, 0.85, 0.75, 6.25, 3.6)
-    ax.fill_between(h, f["q0.1"], f["q0.9"], color=BAND, lw=0, label="10%–90% interval")
-    ax.plot(h, lear, color=MID, lw=1.5, ls="--", label="LEAR")
-    ax.plot(h, point, color=PRED, lw=1.6, label="Chronos-2")
+    ax.fill_between(h, f["q0.1"], f["q0.9"], color=tint(BLUE, 0.25), lw=0, label="10%–90% interval")
+    ax.plot(h, lear, color=ORANGE, lw=1.5, ls="--", label="LEAR")
+    ax.plot(h, point, color=BLUE, lw=1.6, label="Chronos-2")
     ax.plot(h, real, color=REAL, lw=1.8, label="Real price")
     ax.set(xlim=(-0.3, 23.3), ylim=(0, real.max() * 1.08), xlabel="Hour of the day", ylabel="Price (€/MWh)")
     ax.set_xticks(range(0, 24, 4))
@@ -286,10 +285,10 @@ def f7_typical_week():
         axes.append(ax)
         pred = P[m, y][i:i + 7].ravel()
         week[m] = np.abs(pred - truth).mean()
-        ax.fill_between(x, truth, pred, color=BAND, lw=0, label="Error")
+        ax.fill_between(x, truth, pred, color=tint(COLORS[m], 0.35), lw=0, label="Error")
         ax.plot(x, truth, color=REAL, lw=1.3, label="Real price")
-        ax.plot(x, pred, color=PRED, lw=1.3, label="Forecast")
-        ax.set_title(f"{NAMES[m]} (error {week[m]:.1f} €/MWh)", fontweight="bold" if m == "mix" else "normal")
+        ax.plot(x, pred, color=COLORS[m], lw=1.3, label="Forecast")
+        ax.set_title(f"{NAMES[m]} (error {week[m]:.1f} €/MWh)")
         ax.set(xlim=(-1, 168))
         ax.set_xticks(np.arange(0, 168, 24), WEEKDAYS)
         for t in ax.get_xticklabels():
@@ -297,8 +296,8 @@ def f7_typical_week():
         ax.grid(True)
         if c == 0:
             ax.set_ylabel("Price (€/MWh)")
-    h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h[1:] + h[:1], l[1:] + l[:1], loc="center", bbox_to_anchor=(0.5, 0.33 / 6.7), ncol=3, frameon=False)
+    fig.legend(handles=[Line2D([], [], color=REAL, lw=1.5), Line2D([], [], color=MID, lw=1.5), Patch(fc=tint(MID, 0.35))],
+               labels=["Real price", "Forecast (colour of the model)", "Error"], loc="center", bbox_to_anchor=(0.5, 0.33 / 6.7), ncol=3)
     save(fig, "7_typical_week")
     low = min(week, key=week.get)
     assert min(NAMES, key=lambda m: np.abs(P[m, y] - real).mean()) == "mix"
@@ -396,7 +395,7 @@ def f10_error_clock():
     ax.set_xticks(np.arange(0, 24, 3) * 2 * np.pi / 24, range(0, 24, 3))
     ax.spines["polar"].set_color("#bbbbbb")
     ax.set_title("Mean absolute error (€/MWh) by hour, 2024 and 2025", pad=14)
-    fig.legend(*ax.get_legend_handles_labels(), loc="center", bbox_to_anchor=(0.5, 0.36 / 5.6), ncol=2, frameon=False)
+    fig.legend(*ax.get_legend_handles_labels(), loc="center", bbox_to_anchor=(0.5, 0.36 / 5.6), ncol=2)
     save(fig, "10_error_clock")
     return ("The evening is the hardest time to predict.",
             f"Mean absolute error by hour of the day on a 24-hour clock, 2024 and 2025 together; closer to the centre is better. For the average of both AIs, "
@@ -459,7 +458,7 @@ def f13_best_mix():
     fig = sheet(6.6, 4.1)
     ax = place(fig, 0.85, 0.75, 6.25, 3.6)
     ax.axvline(50, color="#444444", lw=0.9, ls="--")
-    for y, col, mk in ((2024, SKY, "o"), (2025, PURPLE, "D")):
+    for y, col, mk in ((2024, LILAC, "o"), (2025, PURPLE, "D")):
         ax.plot(100 * w, c[y], color=col, lw=1.6, marker=mk, markevery=10, ms=5, mec="white", mew=0.6, label=str(y))
         i = c[y].argmin()
         ax.plot(100 * w[i], c[y][i], "*", color=col, ms=14, mec=INK, mew=0.8, zorder=5)
@@ -489,7 +488,7 @@ def f14_uncertainty_fan():
     hit = 100 * np.mean((real >= q[:, 0]) & (real <= q[:, -1]))
     fig = sheet(8.2, 4.1)
     ax = place(fig, 0.85, 0.9, 7.85, 3.6)
-    for k, col in enumerate(("#fbdedb", "#f5b7b1", "#ef9187", "#ea6f62")):
+    for k, col in enumerate(tint(PURPLE, a) for a in (0.2, 0.4, 0.62, 0.85)):
         ax.fill_between(x, q[s, k], q[s, -1 - k], color=col, lw=0, label=f"{80 - 20 * k}% interval")
     ax.plot(x, real[s], color=REAL, lw=1.6, label="Real price")
     ax.set(xlim=(-1, 168), ylabel="Price (€/MWh)")
@@ -499,7 +498,7 @@ def f14_uncertainty_fan():
     ax.set_title("Predicted range of both AIs together, typical week of 2025")
     ax.grid(True)
     h, l = ax.get_legend_handles_labels()
-    fig.legend(h[-1:] + h[:-1], l[-1:] + l[:-1], loc="center", bbox_to_anchor=(0.53, 0.36 / 4.1), ncol=5, frameon=False)
+    fig.legend(h[-1:] + h[:-1], l[-1:] + l[:-1], loc="center", bbox_to_anchor=(0.53, 0.36 / 4.1), ncol=5)
     save(fig, "14_uncertainty_fan")
     return ("The AIs also say how sure they are.",
             f"Predicted intervals of the average of both AIs for {days[i]:%-d} to {days[i + 6]:%-d %B %Y}, the week with the median error. "
@@ -518,7 +517,7 @@ def f15_copy_error():
     ax.set(ylim=(0, top * 1.2), xlim=(0.4, 14.6), xlabel="Days ago", ylabel="Mean absolute error (€/MWh)")
     ax.set_xticks(lags)
     ax.set_title("Error of copying an old price, 2019 to 2023")
-    ax.legend(handles=[Patch(fc=PURPLE, ec=EDGE), Patch(fc=GREY, ec=EDGE)], labels=["Days given to the models", "Other days"], loc="upper left", ncol=2, frameon=False)
+    ax.legend(handles=[Patch(fc=PURPLE, ec=EDGE), Patch(fc=GREY, ec=EDGE)], labels=["Days given to the models", "Other days"], loc="upper left", ncol=2)
     save(fig, "15_copy_error")
     return ("Yesterday is the best clue, then prices one week ago stand out.",
             f"Mean absolute error of copying the price from k days ago, 2019 to 2023; lower is better. Copying yesterday gives {e[0]:.0f} €/MWh and copying "
@@ -651,7 +650,7 @@ def f20_ranking():
         ax.set(xlim=(-0.6, 5.6), ylim=(0, 34))
         slanted(ax, [NAMES[m] for m in order])
         right_axis(ax, "Mean absolute error (€/MWh)" if k else None)
-        ax.set_title(str(y), fontweight="bold")
+        ax.set_title(str(y))
     save(fig, "20_ranking")
     gain = [100 * (1 - daily[y]["mix"].mean() / daily[y]["lear"].mean()) for y in YEARS]
     return (f"The two AIs together miss {gain[0]:.0f}% (2024) and {gain[1]:.0f}% (2025) less than LEAR.",
@@ -664,7 +663,7 @@ def f21_finetune_curves():
     fig = sheet(6.6, 4.1)
     ax = place(fig, 0.85, 0.75, 6.25, 3.6)
     best = {}
-    for m, c, mk in ((3, ORANGE, "o"), (12, BLUE, "s"), (48, PURPLE, "D")):
+    for m, c, mk in ((3, tint(BLUE, 0.4), "o"), (12, BLUE, "s"), (48, "#003a5c", "D")):
         v = np.array(log[f"chronos2_ft_{m}m"]["val_history"])
         i = v[:, 1].argmin()
         best[m] = int(v[i, 0])
@@ -722,7 +721,7 @@ def f22_ideas():
 
 
 def f23_information_first():
-    preds = {"Past prices only": (CH25["chronos2_zs_univariate"], GREY), "+ demand, wind, solar": (P["chronos2", 2025], PURPLE), "LEAR (same forecasts)": (P["lear", 2025], ORANGE)}
+    preds = {"Past prices only": (CH25["chronos2_zs_univariate"], GREY), "+ demand, wind, solar": (P["chronos2", 2025], BLUE), "LEAR (same forecasts)": (P["lear", 2025], ORANGE)}
     real, res = T[2025], MD.covariates["res_fc"]
     windy = res[POS[2025]] > np.quantile(res[POS[2024]], 0.8)
     groups = {"All hours": np.ones_like(windy), "Very windy\nor sunny hours": windy, "Other hours": ~windy, "Prices\nbelow zero": real < 0}
