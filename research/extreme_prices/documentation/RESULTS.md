@@ -93,7 +93,7 @@ The strict 0.40 is the value of this one model, which gets no wind or solar inpu
 - Late forecast against weather: high +0.022 [−0.006, 0.050], negative +0.067 [−0.014, 0.174]. High: at most a small gain. Negative: inconclusive, the gap could be larger than 0.05.
 - **An operational alarm is possible, but noisy.** In setting W the selected classifier caught the ten most severe high-price episodes; the table of alarms above gives the rest.
 - **The choices for A, W and 200 €/MWh were frozen after the 2026 results of setting B were known.** They follow a rule that was written before (commit `cbe52a9`) and leaves no freedom, but the order should be known.
-- **The price forecast itself suffers more than the earlier study assumed.** Its README expects real-world errors to be "a little higher" without the late forecast. For Chronos-2 they are 61% higher, or 21% higher with archived weather.
+- **The price forecast itself suffers more than the earlier study assumed.** Its README first expected real-world errors to be "a little higher" without the late forecast (corrected on 27 December 2026). For Chronos-2 they are 61% higher, or 21% higher with archived weather.
 
 ## RQ4: uncertainty and disagreement
 

@@ -300,7 +300,9 @@ The test is scored once, and the result is published whatever it is.
 ## 11. Limitations
 
 1. SMARD publishes $\mathbf{R}_d$ at about 18:00 on day $d-1$, after the auction. All models except the naive one use it, so
-   real-world errors would probably be somewhat higher.
+   real-world errors would be clearly higher. For Chronos-2 in 2026, the MAE is 24.2 without this forecast and 18.2 with weather forecasts
+   archived before the auction, against 15.0 €/MWh here (61% and 21% higher; see [the extension](research/extreme_prices/documentation/RESULTS.md)).
+   The average of both models was not tested this way.
 2. LEAR and the DNN are re-trained weekly, while the best-practice guide [1] asks for daily re-training. For one LEAR version
    (728 days, 2025) the difference was small: 12.27 weekly against 12.22 daily.
 3. The DNN is a lighter version of the published one: fewer settings tried and no selection of inputs.
