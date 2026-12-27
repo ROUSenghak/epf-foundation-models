@@ -1,0 +1,50 @@
+assumption,forecast,EUR per day,capture %,days with a loss
+base,mix,195.87,96.69,5
+base,soft,195.61,96.56,6
+base,median,195.63,96.58,5
+base,direct correction,196.51,97.01,5
+base,lear,191.37,94.47,6
+base,dnn,191.96,94.77,7
+base,chronos,195.05,96.29,3
+base,tabpfn,195.17,96.35,6
+base,naive,175.18,86.48,18
+base,average day (last 28 days),182.54,90.11,10
+base,"LEAR, strict information",185.49,91.57,16
+base,"Chronos-2, strict information",186.97,92.3,9
+base,perfect foresight,202.57,100.0,0
+no wear cost,mix,205.35,96.84,0
+no wear cost,soft,205.1,96.72,0
+no wear cost,lear,200.86,94.72,3
+no wear cost,tabpfn,204.66,96.52,1
+no wear cost,average day (last 28 days),192.03,90.56,4
+no wear cost,perfect foresight,212.05,100.0,0
+wear 15 EUR/MWh,mix,176.93,96.3,11
+wear 15 EUR/MWh,soft,176.66,96.16,11
+wear 15 EUR/MWh,lear,172.5,93.89,17
+wear 15 EUR/MWh,tabpfn,176.22,95.92,13
+wear 15 EUR/MWh,average day (last 28 days),163.57,89.03,27
+wear 15 EUR/MWh,perfect foresight,183.72,100.0,0
+efficiency 80%,mix,175.14,96.39,10
+efficiency 80%,soft,174.89,96.26,10
+efficiency 80%,lear,170.68,93.94,14
+efficiency 80%,tabpfn,174.47,96.03,9
+efficiency 80%,average day (last 28 days),161.61,88.95,33
+efficiency 80%,perfect foresight,181.69,100.0,0
+1 MWh,mix,104.19,95.48,1
+1 MWh,soft,104.31,95.59,2
+1 MWh,lear,101.0,92.56,4
+1 MWh,tabpfn,104.14,95.44,3
+1 MWh,average day (last 28 days),96.39,88.34,9
+1 MWh,perfect foresight,109.12,100.0,0
+4 MWh,mix,330.44,97.48,6
+4 MWh,soft,330.56,97.51,7
+4 MWh,lear,325.73,96.08,7
+4 MWh,tabpfn,330.07,97.36,7
+4 MWh,average day (last 28 days),305.79,90.2,13
+4 MWh,perfect foresight,339.0,100.0,0
+2 cycles,mix,230.7,96.44,6
+2 cycles,soft,230.12,96.19,8
+2 cycles,lear,224.71,93.93,11
+2 cycles,tabpfn,228.86,95.67,8
+2 cycles,average day (last 28 days),211.9,88.58,16
+2 cycles,perfect foresight,239.23,100.0,0

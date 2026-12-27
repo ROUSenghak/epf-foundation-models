@@ -42,10 +42,10 @@ def chronos_predict(pipe, pos, setting):
 
 jobs = [("chronos_B", y) for y in range(2019, 2024)] + [("chronos_A", y) for y in range(2019, 2027)] \
      + [("lear_B", y) for y in range(2020, 2024)] + [("lear_A", y) for y in range(2020, 2027)]
-only = sys.argv[1:]                                 # e.g. "lear_B": several workers can share the jobs, one model each
+only = sys.argv[1:]                                 # e.g. "lear_B" or "lear_B:2023": several workers can share the jobs
 pipe = None
 for name, year in jobs:
-    if only and name not in only:
+    if only and name not in only and f"{name}:{year}" not in only:
         continue
     out = parts / f"{name}_{year}.parquet"
     if out.exists():

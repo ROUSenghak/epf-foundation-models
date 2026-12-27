@@ -38,7 +38,7 @@ def evt_diagnostics():
     z = ((P - mix) / (np.maximum(width, 2) / evt.Z80))[p0].ravel()
     x = P[md.positions("2023-01-01", "2025-12-31")].ravel()
     fig, axs = plt.subplots(2, 3, figsize=(10.5, 6))
-    for r, (v, lab, unit) in enumerate(((x, "Price, 2023–2025", "€/MWh"), (z, "Error of the mix / its range, 2024–2025", "standardised"))):
+    for r, (v, lab, unit) in enumerate(((x, "Price, 2023–2025", "€/MWh"), (z, "Error / range, 2024–2025", "standardised"))):
         th = np.quantile(v, np.linspace(0.90, 0.995, 25))
         m = evt.mean_residual_life(v, th)
         axs[r, 0].fill_between(m[:, 0], m[:, 1] - 1.96 * m[:, 2], m[:, 1] + 1.96 * m[:, 2], color="#e9e1f1")
@@ -97,7 +97,7 @@ def uncertainty():
 
 @fig_(9)
 def precision_recall():
-    fig, axs = plt.subplots(1, 2, figsize=(9.5, 4))
+    fig, axs = plt.subplots(1, 2, figsize=(9.5, 4.8))
     for ax, (name, (c, t)) in zip(axs, EVC.items()):
         D = detection(name)
         y = D["y"].ravel()
@@ -111,7 +111,7 @@ def precision_recall():
         ax.text(0.985, 1.0 * y.sum() / (y.sum() + BUDGET * len(pos) / 30) + 0.01, "10 false hours\nper 30 days", fontsize=7, color=MUTED, ha="right", va="bottom")
         ax.axhline(y.mean(), color="#cccccc", lw=0.9)
         ax.set(title=f"{t}, 2026 ({int(y.sum())} hours)", xlabel="Share of extreme hours found (recall)", ylabel="Share of alerts that are right (precision)", xlim=(0, 1), ylim=(0, 1.02))
-        ax.legend(loc="lower left", title="Average precision in brackets", title_fontsize=8, fontsize=7.8)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=2, title="Average precision in brackets", title_fontsize=8, fontsize=7.8)
     save(fig, "09_precision_recall", "Retrospective setting: the wind and solar forecast is published after the auction. Grey line: share of extreme hours.")
 
 
@@ -184,7 +184,7 @@ def regimes():
         ax.set(title=l, xlabel="Change in error against the mix (%)", yticks=range(len(names)), yticklabels=names.values())
         ax.margins(x=0.15)
     axs[0].invert_yaxis()
-    axs[0].legend(loc="lower left")
+    fig.legend(*axs[0].get_legend_handles_labels(), loc="outside upper right", ncols=2)
     save(fig, "13_regime_forecasts", "Left of zero = smaller mean absolute error than the 50/50 mix.")
 
 
@@ -248,7 +248,7 @@ def robustness():
 @fig_(17)
 def cases():
     t = pd.read_csv(TABLES / "case_studies.csv")
-    t = t[t.day != "none"]
+    t = t[t.day != "none"].replace({"case": {"20 January 2025": "The spike of the earlier study, no alert"}})
     fig, axs = plt.subplots(2, 4, figsize=(13, 5.6), sharex=True)
     for ax, r in zip(axs.flat, t.itertuples()):
         d = md.pos(r.day)
@@ -264,12 +264,28 @@ def cases():
             line = (line + " " + w).strip()
         ax.set_title("\n".join([*lines, line]) if r.case[0].isdigit() else ("\n".join([*lines, line])[0].upper() + "\n".join([*lines, line])[1:]) + f"\n{pd.Timestamp(r.day):%-d %b %Y}", fontsize=8.5)
         ax.set_xticks(range(0, 24, 6))
+    for ax in axs.flat[len(t):]:
+        ax.set_visible(False)
+    axs[0, 3].tick_params(labelbottom=True)
     for ax in axs[1]:
         ax.set_xlabel("Delivery hour")
     for ax in axs[:, 0]:
         ax.set_ylabel("Price (€/MWh)")
     fig.legend(*axs[0, 0].get_legend_handles_labels(), loc="outside upper center", ncols=4)
     save(fig, "17_case_studies", "Days picked by rule (scripts/13_cases.py). Each panel has its own price scale.")
+
+
+MODEL = {"chronos": "Chronos-2", "tabpfn": "TabPFN-2", "lear": "LEAR", "dnn": "DNN"}
+WORDS = {"margin": "{}: forecast − limit", "day_max": "{}: highest hour of the day", "day_min": "{}: lowest hour of the day", "p_above": "{}: P(above the limit)", "exceed": "{}: limit within its range",
+         "q01_margin": "{}: 1% quantile − limit", "q99_margin": "{}: 99% quantile − limit", "width": "{}: width of the range", "up": "{}: upper half of the range", "mae_7d": "{}: error, last 7 days", "bias_7d": "{}: bias, last 7 days"}
+PLAIN = {"residual_change_d1": "Residual demand, change to D−1", "residual_load": "Residual demand", "residual_ramp1": "Residual demand, 1-hour ramp", "residual_ramp3": "Residual demand, 3-hour ramp", "renewables": "Wind + solar", "load": "Demand",
+         "renewable_share": "Wind + solar / demand", "residual_day_min": "Residual demand, day minimum", "residual_day_max": "Residual demand, day maximum", "residual_rank_90d": "Residual demand, rank in 90 days", "sunday_or_holiday": "Sunday or holiday", "saturday": "Saturday",
+         "diff_chronos_lear": "Chronos-2 − LEAR", "absdiff_day_chronos_lear": "|Chronos-2 − LEAR|, day mean"}
+
+
+def plain(c):
+    m, _, k = c.partition("_")
+    return PLAIN.get(c) or (WORDS[k].format(MODEL[m]) if m in MODEL and k in WORDS else c)
 
 
 @fig_(18)
@@ -279,9 +295,9 @@ def importance():
         t = pd.read_csv(METRICS / f"importance_{name}.csv")
         t = t[~t.input.str.startswith("group")].head(12).iloc[::-1]
         ax.barh(range(len(t)), t["AP lost"], 0.6, xerr=t.sd, color=EVC[name][0], error_kw={"lw": 0.8, "ecolor": "#555555"})
-        ax.set(title=EVC[name][1], xlabel="Average precision lost when shuffled", yticks=range(len(t)), yticklabels=t.input)
+        ax.set(title=EVC[name][1], xlabel="Average precision lost when shuffled", yticks=range(len(t)), yticklabels=[plain(c) for c in t.input])
         ax.grid(axis="y", visible=False)
-    save(fig, "18_importance", "2026, one model fitted to the end of 2025. Inputs are strongly correlated, so a low bar does not mean 'useless'.")
+    save(fig, "18_importance", "2026, one model fitted to the end of 2025. Lines: spread over 3 shuffles. Inputs are strongly correlated, so a low bar does not mean 'useless'.")
 
 
 @fig_(19)
