@@ -1,0 +1,36 @@
+# Fixed before any detection score was computed on 2026. Changes are listed in documentation/DECISIONS.md.
+seed: 42
+events:
+  high:                         # primary
+    kind: rolling_quantile
+    window_days: 90
+    quantile: 0.99
+  neg:                          # co-primary
+    kind: below
+    threshold: 0
+  high200:                      # secondary: absolute level
+    kind: above
+    threshold: 200
+sensitivity:
+  windows: [30, 90, 180, 365]
+  quantiles: [0.95, 0.975, 0.99, 0.995]
+  fixed: [150, 200, 250, 300]
+periods:
+  long_train_from: "2020-01-01"       # base models: Chronos-2 and LEAR
+  short_train_from: "2024-01-01"      # base models: Chronos-2, TabPFN-2, LEAR, DNN (TabPFN-2 exists only from 2024)
+  validation: ["2024-07-01", "2025-12-31"]
+  evaluation: ["2026-01-01", "2026-12-26"]
+refit: monthly, expanding window
+false_alarm_budget_per_30_days: 10    # hours
+selection_metric: average precision on the validation period
+tie_rule: within 0.01 of the best, take the simplest (logit_l2, logit_l1, rf, lgbm)
+grid:
+  logit_l2: [{C: 0.01}, {C: 0.1}, {C: 1.0}]
+  logit_l1: [{C: 0.03}, {C: 0.3}]
+  rf: [{}]
+  lgbm: [{}, {num_leaves: 15, n_estimators: 300}]
+inference:
+  bootstrap: {block_days: 7, B: 1000, robustness_blocks: [3, 14, 28]}
+  family: Holm over the primary hypotheses
+failure_event: absolute error of the mix above the 95% quantile of its hourly absolute errors in the past 90 days
+battery: {power_mw: 1, energy_mwh: 2, round_trip_efficiency: 0.9, max_cycles_per_day: 1, degradation_eur_per_mwh: 5, soc_start_end: 0}
