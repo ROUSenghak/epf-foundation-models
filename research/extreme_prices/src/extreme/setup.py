@@ -1,0 +1,74 @@
+"""Everything the experiments share: data, events, base forecasts, feature tables and direct scores."""
+from __future__ import annotations
+
+from functools import lru_cache
+
+import numpy as np
+import yaml
+
+from . import events, features
+from .data import load_forecast, load_market
+from .paths import HERE
+
+PROTOCOL = yaml.safe_load((HERE / "configs" / "protocol.yaml").read_text())
+VAL, EVAL = PROTOCOL["periods"]["validation"], PROTOCOL["periods"]["evaluation"]
+LONG, SHORT = PROTOCOL["periods"]["long_train_from"], PROTOCOL["periods"]["short_train_from"]
+BUDGET = PROTOCOL["false_alarm_budget_per_30_days"]
+ORDER = ["logit_l2", "logit_l1", "rf", "lgbm"]                        # simplest first
+BASE = {("B", "short"): ["chronos", "tabpfn", "lear", "dnn"], ("B", "long"): ["chronos", "lear"],
+        ("A", "long"): ["chronos_A", "lear_A"], ("A", "short"): ["chronos_A", "lear_A"]}
+
+
+@lru_cache(None)
+def market():
+    return load_market()
+
+
+@lru_cache(None)
+def forecast(name: str):
+    """(point, quantiles). 'mix' is the 50/50 average of the original study, 'mix_A' averages the two strict models."""
+    if name == "mix":
+        (a, qa), (b, qb) = forecast("chronos"), forecast("tabpfn")
+        return (a + b) / 2, (qa + qb) / 2
+    if name == "mix_A":
+        return (forecast("chronos_A")[0] + forecast("lear_A")[0]) / 2, None
+    return load_forecast(name, market())
+
+
+@lru_cache(None)
+def event(name: str, window: int = 90, q: float = 0.99):
+    """(label (days, 24), threshold per day, scale used for the features)."""
+    P = market().price
+    if name == "high":
+        u = events.rolling_threshold(P, window, q)
+        return events.label_high(P, u), u, "relative"
+    if name == "neg":
+        return events.label_low(P, 0.0), np.zeros(len(P)), "fixed"
+    if name.startswith("high"):
+        level = float(name[4:])
+        return events.label_high(P, level), np.full(len(P), level), "fixed"
+    raise ValueError(name)
+
+
+@lru_cache(8)
+def table(name: str, setting: str = "B", span: str = "short", window: int = 90, q: float = 0.99):
+    y, u, scale = event(name, window, q)
+    return features.build(market(), u, y, {m: forecast(m) for m in BASE[setting, span]}, setting, scale)
+
+
+def direct_scores(name: str, setting: str = "B", window: int = 90, q: float = 0.99) -> dict[str, np.ndarray]:
+    """Scores that need no training: price forecast minus threshold, and the place of the threshold in the forecast range."""
+    _, u, _ = event(name, window, q)
+    sign = -1 if name == "neg" else 1
+    models = ["naive", "lear", "dnn", "chronos", "tabpfn", "mix"] if setting == "B" else ["naive", "lear_A", "chronos_A", "mix_A"]
+    out = {}
+    for m in models:
+        p, qs = forecast(m)
+        out[f"{m}: point"] = sign * (p - u[:, None])
+        if qs is not None:
+            out[f"{m}: range"] = sign * features.exceed_score(qs, u)
+    return out
+
+
+def positions(period) -> np.ndarray:
+    return market().positions(*period)
