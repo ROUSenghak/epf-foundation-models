@@ -8,6 +8,7 @@ import sys
 import pandas as pd
 
 from extreme import evaluate as ev
+from extreme import registry
 from extreme.paths import METRICS
 from extreme.setup import BUDGET, EVAL, VAL, detector, event, positions
 
@@ -22,3 +23,4 @@ for g in ("A", "B", "C", "D", "E", "AB", "ABC", "ABCD", "ABCE", "ABCDE", "ABDE",
 t = pd.DataFrame(rows).round(4)
 t.to_csv(METRICS / f"ablation_{name}_{kind}_{phase}.csv", index=False)
 print(t.drop(columns=["events", "prevalence"]).to_string(index=False))
+registry.log(f"E04-ablation-{name}-{kind}-{phase}", "RQ4", "H2/H2n", setting="B", model=kind, hyperparameters=kw, period=period, outputs=[f"metrics/ablation_{name}_{kind}_{phase}.csv"])

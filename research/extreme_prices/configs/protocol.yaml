@@ -23,7 +23,10 @@ periods:
 refit: monthly, expanding window
 false_alarm_budget_per_30_days: 10    # hours
 selection_metric: average precision on the validation period
-tie_rule: within 0.01 of the best, take the simplest (logit_l2, logit_l1, rf, lgbm)
+candidates: grid x {short, long}; the class-weight and 2-year-window variants are ablations and cannot be selected
+tie_rule: within 0.01 of the best classifier, take the simplest (logit_l2, logit_l1, rf, lgbm; then the earlier entry of the grid; then the long span)
+baseline_rule: the direct score with the highest AP, over all models and all ways to write the score
+smallest_difference_of_interest: {AP: 0.05, log_loss: 1%}
 grid:
   logit_l2: [{C: 0.01}, {C: 0.1}, {C: 1.0}]
   logit_l1: [{C: 0.03}, {C: 0.3}]

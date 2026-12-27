@@ -7,10 +7,12 @@
 
 ## What was already known when this plan was written
 
-This is a retrospective study. The 2026 forecast errors had been published in the original study, and for this plan the
-2026 prices were used to count events per definition and to describe the monthly price level. No detector, probability or
-classifier had been scored on 2026. So 2026 is a year not used for *choices* here, but not an untouched test set. A clean
-test is specified for 2027 in [PROSPECTIVE_PROTOCOL.md](PROSPECTIVE_PROTOCOL.md).
+This is a retrospective study. The 2026 forecast errors had been published in the original study. For this plan the 2026 prices
+were used to count events per definition and to describe the price level and the market conditions around events, and **the rolling
+definition of a high price was chosen partly because of 2026 prices** (decision 2). No detector, probability or classifier had been
+scored on 2026: models, settings, baselines and cut-offs are chosen without it. So 2026 is held out for *models*, not for the
+event definition, and it is not an untouched test set. The fixed limit of 200 €/MWh is therefore reported with the same detail. A clean test is
+specified for 2027 in [PROSPECTIVE_PROTOCOL.md](PROSPECTIVE_PROTOCOL.md).
 
 ## Events
 
@@ -55,5 +57,18 @@ its Holm-adjusted p-value over this family is below 0.05. Setting B for all, bec
 ## What would count against the project's hopes
 
 - The score `forecast - threshold` is as good as every classifier: then no dedicated detector is needed.
-- D and E add nothing: then foundation-model uncertainty is not an early-warning signal beyond the forecast itself.
-- Results in A collapse: then the detection skill in B comes mostly from information that arrives too late.
+- D and E add nothing: then foundation-model uncertainty and disagreement give no warning beyond the point forecasts of all models.
+- With the same single model, scores fall sharply from B to A: then much of the detection skill comes from information that arrives too late.
+
+## Changes after the independent review (before any 2026 detection score)
+
+The review of 27 December 2026 found no leakage and five major points ([REVIEW_LOG.md](REVIEW_LOG.md)). Changes:
+
+- The direct scores get the same price scaling as the classifiers, and the baseline is chosen again on validation.
+- H2: both arms get their own settings from the same grid.
+- Information settings are compared with one base model (Chronos-2) and one recipe in A, W and B.
+- Sunshine in setting W is moved by one hour.
+- **Power.** The standard error of the AP difference in H1 is 0.04–0.05 on validation, so 2026 can reliably show only a difference of about 0.12.
+  H1 is called *inconclusive* when its interval contains both 0 and 0.05, and *no useful effect* only when the upper end is below 0.05. For H3 the
+  smallest useful gain is 1% of the log loss.
+- The bootstrap excluded zero in 6–11% of simulations with equal scores, not 5%: adjusted p-values between 0.02 and 0.05 are weak evidence.

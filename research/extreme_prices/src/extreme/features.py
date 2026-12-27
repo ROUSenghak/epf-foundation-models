@@ -58,6 +58,12 @@ def trailing(daily: np.ndarray, w: int, how: str = "mean") -> np.ndarray:
     return getattr(s, how)().shift(1).to_numpy()
 
 
+def relative_scale(price: np.ndarray, u: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(m, s) per day: m = median of the 90 previous days, s = u - m. (x - m) / s is 0 at the usual price and 1 at the limit."""
+    m = np.array([np.median(price[d - 90:d]) if d >= 90 else np.nan for d in range(len(price))])
+    return m, np.maximum(u - m, 1.0)
+
+
 def past_rank(x: np.ndarray, w: int = 90) -> np.ndarray:
     """Share of the hourly values of the previous w days that lie below x[d, h]."""
     out = np.full(x.shape, np.nan)
@@ -89,8 +95,7 @@ def build(md, u, label, base: dict[str, tuple], setting: str = "B", scale: str =
         groups.setdefault(group, []).append(name)
 
     if scale == "relative":
-        m = np.array([np.median(P[max(0, d - 90):d]) if d >= 90 else np.nan for d in range(n)])
-        s = np.maximum(u - m, 1.0)
+        m, s = relative_scale(P, u)
     else:
         m, s = np.zeros(n), np.full(n, 100.0)
     z = lambda v: (v - (m if v.ndim == 1 else m[:, None])) / (s if v.ndim == 1 else s[:, None])

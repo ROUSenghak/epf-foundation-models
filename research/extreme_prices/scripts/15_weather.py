@@ -64,7 +64,9 @@ def weather_table(md) -> np.ndarray:
             for i, loc in enumerate(json.loads(f.read_text())):
                 t = pd.to_datetime(loc["hourly"]["time"]).tz_localize("UTC")
                 for v in VARS:
-                    cols[m, v, i].append(pd.Series(loc["hourly"][f"{v}_previous_day2"], index=t, dtype=float))
+                    # sunshine at 12:00 is the mean of 11:00-12:00, while a price at 12:00 is for 12:00-13:00: move sunshine back one hour
+                    when = t - pd.Timedelta(hours=1) if v == "shortwave_radiation" else t
+                    cols[m, v, i].append(pd.Series(loc["hourly"][f"{v}_previous_day2"], index=when, dtype=float))
     out = np.full((len(md.days), 24, len(cols)), np.nan)
     pos = md.positions(FIRST, "2026-12-26")
     for j, k in enumerate(cols):

@@ -4,7 +4,7 @@ Same inputs and months as the short-span classifiers. The context is limited to 
 draw of the other hours. The probabilities are corrected for that draw (Bayes' rule), which leaves the ranking unchanged.
 
 Step 1 (project environment):  python 12_tabpfn_classifier.py export high
-Step 2 (environment with tabpfn==10.5.0): python 12_tabpfn_classifier.py fit high <folder> [first month] [stop month]
+Step 2 (environment with tabpfn==10.5.0): python 12_tabpfn_classifier.py fit high [first month] [stop month]
 Step 3 (project environment):  python 12_tabpfn_classifier.py join high
 """
 import sys

@@ -23,7 +23,7 @@ lim[a0 + 90:] = events.rolling_threshold(err[a0:], 90, 0.95)[90:]
 y = events.label_high(err, lim)
 tab, chro = forecast("tabpfn")[0], forecast("chronos")[0]
 c = selected()["regime_detectors"]["high"]
-S = {"width of the 80% range": q[..., 8] - q[..., 0], "disagreement": np.abs(tab - chro), "forecast level": mix, "|forecast - 90-day median|": np.abs(mix - np.array([np.median(md.price[max(0, d - 90):d]) if d else 0 for d in range(len(mix))])[:, None]),
+S = {"width of the 80% range": q[..., 8] - q[..., 0], "width / limit": (q[..., 8] - q[..., 0]) / lim[:, None], "disagreement": np.abs(tab - chro), "forecast level": mix, "|forecast - 90-day median|": np.abs(mix - np.array([np.median(md.price[max(0, d - 90):d]) if d else 0 for d in range(len(mix))])[:, None]),
      "error at this hour, last 7 days": np.nanmean([np.r_[np.full((k, 24), np.nan), err[:-k]] for k in range(1, 8)], axis=0),
      "P(high price)": detector("high", "B", "short", c["kind"], first=period[0], last=period[1], **c.get("params", {}))}
 t = table("high", "B", "short")

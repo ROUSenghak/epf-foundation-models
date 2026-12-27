@@ -70,8 +70,8 @@ def walk_forward(x: pd.DataFrame, y: np.ndarray, days: pd.DatetimeIndex, first: 
 
 
 def recalibrate(p: np.ndarray, y: np.ndarray, days, first: str, last: str, min_events: int = 20) -> np.ndarray:
-    """Platt scaling learned each month on the earlier out-of-sample probabilities of the same model."""
-    out, z = p.copy(), np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
+    """Platt scaling learned each month on the earlier out-of-sample probabilities of the same model. NaN before `first`."""
+    out, z = np.where((days >= pd.Timestamp(first))[:, None], p, np.nan), np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
     for a, b in month_starts(days, first, last):
         past = np.isfinite(z[:a]) & np.isfinite(y[:a])
         if y[:a][past].sum() < min_events:

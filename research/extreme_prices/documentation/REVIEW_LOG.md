@@ -1,0 +1,61 @@
+# Review log
+
+**The reviewer is a separate AI agent with its own context, not a human referee.** It wrote none of the reviewed code. It was asked to
+falsify the study before 2026 is scored. Review of commit ea65f00, 27 December 2026. No 2026 detection score, Brier score, log loss or
+error was computed; every performance number below is from the validation period (July 2024 – December 2025) or earlier.
+
+**Summary.** No price of day D or later was found in any feature, threshold, label input or refit, and settings A and W do not use the
+wind + solar forecast of day D. No critical finding. Five major findings: one makes H1 easier for the classifier than it should be, one
+weakens setting W, and three are statements the design cannot support.
+
+Paths are relative to `research/extreme_prices/`.
+
+## Findings
+
+| # | Severity | Finding | Evidence | Recommended correction | Status |
+|---|---|---|---|---|---|
+| 1 | **Major** | **H1 for high prices: the baseline does not get the price scaling that the classifier gets.** The classifier sees `(forecast - u) / (u - median)`; the direct point scores stay in €/MWh. One pooled AP then mixes cheap and expensive months for the baseline only. The same holds for the alert cut-off carried from validation to 2026: it is a fixed number of € for the direct scores | `features.py:91-97,154` against `setup.py:88`; cut-off at `09_evaluate.py:56`. Validation AP, € → scaled: LEAR 0.469 → 0.578, DNN 0.377 → 0.448, Chronos-2 0.520 → 0.574, TabPFN-2 0.565 → **0.654**, mix 0.581 → 0.649. The best score now in the code is mix range, 0.630. Classifier (0.719) minus baseline: 0.089 [0.007, 0.171] against mix range, but 0.065 [-0.040, 0.158] against scaled TabPFN-2 | Add `(point - u) / (u - m)` for every model to `direct_scores`, choose the baseline again on validation, and only then score 2026. It needs no training. Log it as an amendment | open |
+| 2 | **Major** | **"Results in A collapse: then the skill in B comes mostly from information that arrives too late" does not follow.** A has Chronos-2 and LEAR only; B (short) also has TabPFN-2 and DNN. A drop from B to A mixes late information with missing models | `RESEARCH_PLAN.md` ("What would count against"), `setup.py:19-20`, decision 7 | Measure the cost of the late forecast with B-long against A-long: same two models, same training span, same classifier. Use that pair for the claim | open |
+| 3 | **Major** | **Radiation is one hour late in setting W.** Open-Meteo radiation at time T is the mean of the hour *before* T; the SMARD row T covers T to T+1. The proxy is therefore wrong at sunrise and sunset, where evening price spikes occur. It is not leakage, but it makes W look worse than it is | `15_weather.py:64-73,87-93`. ICON, April–September 2025, average radiation of the 14 points against SMARD wind + solar: correlation 0.793 as used, **0.831** one hour later, 0.793 two hours later; one-variable fit error 7.29 → 6.70 GW | Shift radiation by one hour (`shift(-1)` in UTC) before `to_local_24h`; keep wind and temperature. The value needed for 23:00 is still a `_previous_day2` value, so still public in time. Then run proxy, Chronos-W and tails W again | open |
+| 4 | **Major** (claim) | **"2026 is a year not used for *choices* here" is not true.** The rolling definition was preferred because of 2026 prices, and the relation of 2026 events to residual demand was tabulated before the classifier was scored | `RESEARCH_PLAN.md` against decision 2 ("A fixed limit of 200 €/MWh would mark 15% of all 2026 hours"); `02_events.py:73,84-86` (2026 is included in `market_conditions.csv` and `event_rate_by_residual_decile.csv`) | Rewrite: the event definition was chosen with knowledge of 2026 prices; the models, settings and baselines were not. Report high200 with equal visibility | open |
+| 5 | **Major** (claim) | **H1 has little power, so decision 19 cannot be met for it.** The standard error of the AP difference on validation is 0.041–0.050 (177 hours, 79 days); 2026 has 162 hours on 52 days. A true difference of about 0.12 is needed for 80% power, before Holm. An effect of 0.05 will usually give "not supported" | Paired bootstrap on validation; counts from `tables/events_by_year.csv`. For H2 the standard error is 0.014, so there the 0.05 margin is usable | State the detectable difference before scoring. Call H1 "inconclusive" when the interval contains both 0 and 0.05; say "no useful effect" only when its upper end is below 0.05 | open |
+| 6 | Minor | **H2 favours the full model, and cannot speak about disagreement alone.** (a) The ABC arm uses settings chosen for ABCDE. (b) `diff_a_b` in group E is exactly the difference of two margins already in group C, so "E adds nothing" can mean "already known from C". (c) Group D also holds recent errors, which are not uncertainty | `09_evaluate.py:82-84`; `features.py:154` and `179-180`; `features.py:158-159` | Choose the ABC settings on validation with the same grid. Word a null result as "adds nothing beyond the point forecasts of all models", never as "disagreement carries no signal" | open |
+| 7 | Minor | **H3 cannot show a useful effect either way.** Both tails share the same body | `evt.py:69-80`. Validation: gain in log loss 0.00001 of 0.0313, interval [-0.00012, 0.00011]; only 47 of 177 events lie where the probability is below 5% | Keep the test, add a smallest useful gain (for example 1% of the log loss), and rest the conclusion on 300 €/MWh and the quantile counts | open |
+| 8 | Minor | **The selection rule leaves choices open.** It does not say how short and long spans are compared, or whether class weights and the 2-year window may win. The 0.01 tie rule applies to classifiers only | `protocol.yaml` (`tie_rule`, `grid`), `03_validate.py:1-2,33-37`: the docstring says they are chosen, the code labels them "ablation" | Write the full rule before choosing: candidates = grid × {short, long}; variants not eligible | open |
+| 9 | Minor | **The validation tables in the repository are older than decision 15.** It says the validation "was run again" with the 21 quantiles, but the tables have no `chronos: probability` row and the tail files were not complete at review time | `results/metrics/validation_*_B_short.csv`; `predictions/chronos_tails_*.npy` absent | Run 03 and 05 again, then freeze `selected.yaml`. Correct the wording until then | open |
+| 10 | Minor | **The alert cut-off of the "recalibrated" classifier mixes two scales.** July–December 2024 keeps the raw probabilities, 2025 has recalibrated ones; the cut-off is taken over both | `models.py:74` (`out = p.copy()`), `09_evaluate.py:41,55-56` (by reading) | Set the days before the first recalibration to NaN; line 55 then drops them | open |
+| 11 | Minor | **Probabilities for negative prices include a price of exactly zero.** `1 - P(price > 0)` is P(price ≤ 0), but the event is price < 0. Validation has 103 hours at exactly 0 against 806 negative ones | `04_evt.py:77`, `setup.py:91-92`, `events.py:24` | Use -0.005 as the limit when a distribution is turned into P(negative) | open |
+| 12 | Minor | **H5 compares with a width in €, while the event is relative to a moving limit** | `07_failures.py:26,37`. Validation AP: width 0.403, width / limit 0.427; next best single score 0.336 | Add width / limit and use the better one on validation as the opponent | open |
+| 13 | Minor | **The goodness-of-fit p-values of the weekly maxima are too high**, because the parameters come from the same data | `04_evt.py:64`. With 60 samples from a true GEV the median p-value was 0.93 and none was below 0.05 | Use a parametric bootstrap, or drop the column | open |
+| 14 | Minor | **The prospective test freezes a file that is still provisional**, and its proof is a local commit date, which the author can set | `PROSPECTIVE_PROTOCOL.md` rule 2 and introduction; `selected.yaml` line 1 | Freeze the final file before 1 January 2027. If the user agrees, push it or use a time-stamping service | open |
+| 15 | Note | Setting W trains on the published (after-auction) wind + solar forecast before May 2024 and on the proxy afterwards. Allowed, since only past days are used, but the classifier learns to trust its input too much | `setup.py:36-39,74-77` | Say so next to the W results | open |
+| 16 | Note | The 95% interval for AP may be slightly too narrow. With two equally good scores it excluded zero in 10.7%, 6.0% and 6.8% of simulations (150, 250, 250 runs) instead of 5% | `stats.py:18-25`, validation data of 2025 | Treat adjusted p-values between 0.02 and 0.05 as weak evidence | open |
+| 17 | Note | The cache key of `detector` leaves out model defaults and library versions, so "can never return an old result" holds for inputs, not for code | `setup.py:102-111`, `models.py:33,38` | Add the default settings to the key, or empty the folder before the final run | open |
+| 18 | Note | Validation and ablation runs are not in the experiment registry, so the number of settings tried is not on record there | `03_validate.py`, `05_ablation.py` have no `registry.log` | Log them | open |
+| 19 | Note | The usage line `fit high <folder> [first month]` does not work: the folder is read as the first month | `12_tabpfn_classifier.py:7,34` | Correct the usage line | open |
+
+## Checked and found correct
+
+| What | How |
+|---|---|
+| Features, all three settings | 12 features recomputed from the raw CSV with separate code for 12 random days of 2024: largest relative gap 6e-8 |
+| No future information in features | On the real data, prices from day D on, demand and base forecasts after D, and wind + solar from D (A, W) or after D (B) were replaced; no feature up to day D changed. Days tested: 1 and 15 February 2020 (after the missing day), 27 October 2024 and 30 March 2025 (clock changes), 14 August 2025 |
+| Strict base models | Chronos-2 (A) inputs and a LEAR (A) forecast for 12 May 2025 do not change when prices and wind + solar from day D on are replaced; LEAR (B) does react to wind + solar of day D, as declared |
+| Weekly refits of LEAR, DNN, TabPFN-2 | By reading: training stops the day before each 7-day block. Every classifier training row is therefore an out-of-sample forecast. Monthly refits stop the day before the month |
+| Thresholds and labels | `event_days`, `days_since_event`, the rolling failure limit, isotonic fits, recalibration, tail fits and regime experts use past days only (code read; the first two also recomputed or perturbed) |
+| Weather timing | Only `_previous_day2` is requested, in GMT, then converted to local time; the proxy trains on days before each month. Units (km/h, W/m², °C) match the code |
+| Quantile positions | 21 levels: 10, 18 and 2:19:2 are the median, 90% and 10–90%. `exceed_probability` and the signs for negative prices are right, apart from finding 11 |
+| Average precision, budget cut-off, Holm, Brier decomposition, alert value | Each recomputed by hand or by another formula: equal. The budget cut-off is well defined, ties included |
+| Bootstrap code | A separate weighted implementation gives the same interval |
+| Extremal index, return level, Diebold-Mariano variance | Formulas read against the definitions |
+| Battery | 25 random days, efficiency 1, against dynamic programming: equal to 1e-13 |
+| H4: do the regimes matter, or only the correction? | Validation, with a cached L1 logistic model for negative prices in place of the forest: soft mixture MAE 10.484, the mix 10.482, one ridge without regimes 10.693. Regimes beat the single ridge by 0.209 [0.020, 0.424], but not the mix |
+| 2026 data | `missing_days.json` is empty: no filled day |
+
+## Not checked
+
+- Saved Chronos-2, TabPFN-2 and DNN forecasts were not produced again; only their code and inputs were read.
+- LEAR (A), Chronos-W, the weather proxy and the tail files did not exist or were incomplete at review time.
+- Which weather run Open-Meteo really returns, and the publication vintages of SMARD (the study says they cannot be checked).
+- `10_figures_market.py`, `14_figures_results.py`, the literature review, and the 2026 branches of the scripts: they were read or skipped, never run.
+- Battery with losses against a second solver; Chronos-2 pretraining overlap with 2019–2025.
