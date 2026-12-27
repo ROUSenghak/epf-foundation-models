@@ -1,0 +1,4 @@
+event,event_days,next_day_also_%,random_%,random_97.5%,median_gap_days,longest_gap_days,extremal_index_run1h,extremal_index_run24h,extremal_index_run72h
+high,436,45.06,14.97,18.28,2.0,181,0.38,0.17,0.12
+neg,448,50.34,15.37,18.91,1.0,166,0.19,0.09,0.07
+high200,674,75.04,23.14,25.85,1.0,357,0.1,0.02,0.01

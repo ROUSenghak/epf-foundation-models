@@ -78,3 +78,11 @@ def probability_scores(y, p) -> dict:
 
 def interval_score(y, lo, hi, alpha=0.2):
     return (hi - lo) + 2 / alpha * np.maximum(lo - y, 0) + 2 / alpha * np.maximum(y - hi, 0)
+
+
+def brier_parts(y, p) -> dict:
+    """CORP decomposition (Dimitriadis et al., 2021): Brier = miscalibration - discrimination + uncertainty."""
+    from sklearn.isotonic import IsotonicRegression
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    c, u = brier(y, IsotonicRegression().fit(p, y).predict(p)), brier(y, np.full(len(y), y.mean()))
+    return {"miscalibration": brier(y, p) - c, "discrimination": u - c, "uncertainty": u}

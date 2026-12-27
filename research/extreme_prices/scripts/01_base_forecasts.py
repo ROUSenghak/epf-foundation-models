@@ -42,8 +42,11 @@ def chronos_predict(pipe, pos, setting):
 
 jobs = [("chronos_B", y) for y in range(2019, 2024)] + [("chronos_A", y) for y in range(2019, 2027)] \
      + [("lear_B", y) for y in range(2020, 2024)] + [("lear_A", y) for y in range(2020, 2027)]
+only = sys.argv[1:]                                 # e.g. "lear_B": several workers can share the jobs, one model each
 pipe = None
 for name, year in jobs:
+    if only and name not in only:
+        continue
     out = parts / f"{name}_{year}.parquet"
     if out.exists():
         continue
@@ -62,5 +65,7 @@ for name, year in jobs:
 
 for name in dict(jobs):
     files = sorted(parts.glob(f"{name}_*.parquet"))
+    if len(files) < sum(n == name for n, _ in jobs):
+        continue                                    # another worker is not done yet; the last one joins
     pd.concat([pd.read_parquet(f) for f in files]).to_parquet(PRED / f"{name}.parquet", index=False)
-print("joined", list(dict(jobs)))
+print("done", only or "all")

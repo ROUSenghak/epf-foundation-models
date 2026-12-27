@@ -22,6 +22,7 @@ import pandas as pd
 
 from .data import dst_days
 
+TAIL_LEVELS = [0.01, *[round(0.05 * k, 2) for k in range(1, 20)], 0.99]      # the native quantiles of Chronos-2
 LO, MID, HI = 0, 4, 8        # positions of the 10%, 50% and 90% quantiles
 
 
@@ -75,8 +76,9 @@ class Table:
         return [c for g in groups for c in self.groups.get(g, [])]
 
 
-def build(md, u, label, base: dict[str, tuple], setting: str = "B", scale: str = "relative", res_proxy=None) -> Table:
-    """u: threshold per day; label: (days, 24) event indicator, used only through past days; base: model -> (point, quantiles)."""
+def build(md, u, label, base: dict[str, tuple], setting: str = "B", scale: str = "relative", res_proxy=None, tails=None) -> Table:
+    """u: threshold per day; label: (days, 24) event indicator, used only through past days; base: model -> (point, quantiles);
+    tails: model -> the 21 quantiles of TAIL_LEVELS."""
     P, n = md.price, len(md.days)
     load, res = md.covariates["load_fc"], md.covariates["res_fc"]
     f, groups = {}, {}
@@ -164,6 +166,12 @@ def build(md, u, label, base: dict[str, tuple], setting: str = "B", scale: str =
             hit[np.isnan(q[..., LO])] = np.nan
             put("D", f"{name}_cover_30d", trailing(hit.mean(1), 30))
 
+    for name, q in (tails or {}).items():
+        put("D", f"{name}_p_above", exceed_probability(q, u))
+        put("D", f"{name}_q99_margin", w(q[..., -1] - limit))
+        put("D", f"{name}_q01_margin", w(q[..., 0] - limit))
+        put("D", f"{name}_tail_ratio", (q[..., -1] - q[..., 10]) / np.maximum(q[..., 18] - q[..., 10], 0.5))
+
     # ---- E: disagreement
     names = list(base)
     for i, a in enumerate(names):
@@ -186,6 +194,20 @@ def exceed_score(q: np.ndarray, u) -> np.ndarray:
     up, down = np.maximum(q[..., HI] - q[..., MID], 0.5), np.maximum(q[..., MID] - q[..., LO], 0.5)
     d = q[..., MID] - u
     return np.where(d < 0, d / up, d / down)
+
+
+def exceed_probability(q: np.ndarray, u) -> np.ndarray:
+    """P(price > u) read from the 21 quantiles: linear between them, exponential beyond 1% and 99%."""
+    lev = np.array(TAIL_LEVELS)
+    u = np.broadcast_to(np.asarray(u, float), (len(q),))[:, None]
+    k = (q <= u[..., None]).sum(-1)                                        # quantiles at or below the limit
+    i = np.clip(k, 1, len(lev) - 1)
+    a, b = np.take_along_axis(q, (i - 1)[..., None], -1)[..., 0], np.take_along_axis(q, i[..., None], -1)[..., 0]
+    cdf = lev[i - 1] + (lev[i] - lev[i - 1]) * np.clip((u - a) / np.maximum(b - a, 1e-6), 0, 1)
+    up, down = np.maximum(q[..., -1] - q[..., -2], 0.5) / np.log(5), np.maximum(q[..., 1] - q[..., 0], 0.5) / np.log(5)
+    out = np.where(k == len(lev), 0.01 * np.exp(-np.maximum(u - q[..., -1], 0) / up), 1 - cdf)
+    out = np.where(k == 0, 1 - 0.01 * np.exp(-np.maximum(q[..., 0] - u, 0) / down), out)
+    return np.where(np.isfinite(q[..., 0]) & np.isfinite(u), out, np.nan)
 
 
 def dst_mask(days) -> np.ndarray:
