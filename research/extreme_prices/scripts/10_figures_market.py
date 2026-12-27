@@ -85,7 +85,7 @@ for k, (y, c, t) in EV.items():
     axs[1].plot(np.arange(1, 60), (1 - d.mean()) ** (np.arange(1, 60) - 1), color=c, lw=1, ls=":")
 axs[0].set(title="Length of an episode", xlabel="Consecutive hours", ylabel="Share of episodes at least this long", xscale="log", yscale="log", xticks=[1, 2, 5, 10, 30], xticklabels=["1", "2", "5", "10", "30"])
 axs[1].set(title="Days between event days", xlabel="Days", ylabel="Share of gaps at least this long", xscale="log", yscale="log", xticks=[1, 2, 5, 10, 50, 150], xticklabels=["1", "2", "5", "10", "50", "150"], ylim=(1e-3, 1.2))
-axs[2].set(title="After an event day", xlabel="Days later", ylabel="Chance of another event day (%)", ylim=(0, None))
+axs[2].set(title="After an event day", xlabel="Days later", ylabel="Chance of another event day (%)", ylim=(0, None), xticks=[1, 3, 5, 7, 9, 11, 13])
 for a in axs[:2]:
     a.minorticks_off()
 axs[0].legend()

@@ -6,7 +6,7 @@ Everything here refers to 2026 unless stated otherwise. The complete tables are 
 
 ![Extreme hours, how long they last and how they cluster](../results/figures/05_episodes_and_clustering.png)
 
-*Figure 1. Episodes and clustering.*
+Figure 1: **Extremes come in groups.** (a) Share of episodes that last at least a given number of hours. (b) Days between event days; dotted: if events were spread at random. (c) Chance of another event day after an event day; dotted: the average day. 2019–2026.
 
 Extremes have memory. From 2019 to 2026, after a day with a high price, the next day has one too in 45% of cases. If the same days were shuffled, it would be 15%. For negative prices it is 50% against 15%.
 
@@ -14,7 +14,7 @@ They also have a schedule. High prices gather between 18:00 and 21:00, negative 
 
 ![Residual demand and extreme prices](../results/figures/06_residual_demand.png)
 
-*Figure 2. High prices need a tight system, negative prices a full one.*
+Figure 2: **High prices need a tight system, negative prices a full one.** (a) Every point is one hour of 2024–2026. (b) Residual demand in normal, negative and high hours.
 
 But a tight system is not enough. From 2023 to 2026, even in the top tenth of residual demand only 11% of the hours are high. In the lowest tenth, 45% are negative. This is why negative prices are easier to predict.
 
@@ -22,7 +22,7 @@ But a tight system is not enough. From 2023 to 2026, even in the top tenth of re
 
 ![Precision and recall in 2026](../results/figures/09_precision_recall.png)
 
-*Figure 3. Every point is one alarm cut-off. Up and to the right is better.*
+Figure 3: **Precision and recall in 2026.** Every point on a line is one alarm cut-off; up and to the right is better. (a) High prices. (b) Negative prices. Average precision in brackets.
 
 | 2026, retrospective | High: AP | Negative: AP |
 |---|---|---|
@@ -56,7 +56,7 @@ Few high-price days are missed, but **more than half of the alarm days for high 
 
 ![What the late wind and solar forecast is worth](../results/figures/20_information_timing.png)
 
-*Figure 4. The same model with three sets of information.*
+Figure 4: **The same model with three sets of information.** (a) Average precision of the alarms for high and negative prices. (b) Error of the Chronos-2 price forecast. All 2026.
 
 Without any wind and solar forecast for the day, AP for high prices is 0.40 (the best strict score of any kind reached 0.42). Archived weather forecasts, public before the auction, lift it to 0.62 (+0.22, interval 0.14 to 0.27). The late official forecast adds only 0.02 more, not clearly different from zero. For negative prices the steps are 0.65, 0.80 and 0.87; there the late forecast may still add something (+0.07, interval −0.01 to 0.17).
 
@@ -66,7 +66,7 @@ So most of the detection skill can be had **in time**.
 
 ![Uncertainty and disagreement](../results/figures/08_uncertainty_and_disagreement.png)
 
-*Figure 5. Both signals rise with the error, the width of the range more clearly.*
+Figure 5: **Both signals rise with the error, the width of the range more clearly.** (a) Hours sorted into ten groups by the width of the range or by the disagreement between the models: error of the mix and share of high hours, with 95% intervals. (b) Share of high hours at the same distance between forecast and limit, for wide and narrow ranges.
 
 But once the point forecasts are known, they add nothing to the ranking of hours. For high prices AP was 0.664 with them and 0.713 without (interval of the difference −0.102 to −0.009; not significant after correction). A likely reason is that models with the same blind spot do not disagree about it. One secondary result points the other way: for negative prices, with equal settings, they improved the log loss from 0.057 to 0.052.
 
@@ -76,7 +76,7 @@ A Pareto tail and plain counting of past errors give the same probabilities: log
 
 ![Tail diagnostics](../results/figures/07_evt_diagnostics.png)
 
-*Figure 6. Pareto tails fit the bulk of the excesses, but the largest values bend away.*
+Figure 6: **Pareto tails fit the bulk of the excesses, but the largest values bend away.** (a) Raw prices, 2023–2025. (b) Forecast errors divided by the range, 2024–2025. From left to right: mean excess, tail shape, fitted against observed quantiles. Bands: 95%.
 
 What helps is not the shape of the tail but its **scale**. Dividing errors by the width of the forecast range lowers the log loss from 0.047 to 0.033.
 
@@ -86,7 +86,7 @@ The regime mixture cuts the error in high hours from 106 to 74 €/MWh. It pays 
 
 ![Regime forecasts](../results/figures/13_regime_forecasts.png)
 
-*Figure 7. A better forecast in extreme hours has a price in all others.*
+Figure 7: **A better forecast in extreme hours has a price in all others.** Change in mean absolute error against the mix, for all, normal, high and negative hours. Left of zero is better.
 
 A single correction without regimes had the lowest error of all (13.29, p = 0.057). It was not a planned hypothesis and needs a fresh test.
 
@@ -96,7 +96,7 @@ The best warning is also the simplest: the width of the forecast range compared 
 
 ![Error after leaving out doubtful hours](../results/figures/14_risk_coverage.png)
 
-*Figure 8. The width of the range is a useful warning light.*
+Figure 8: **The width of the range is a useful warning light.** Error of the remaining forecasts after leaving out (a) the most doubtful hours and (b) the most doubtful days of 2026.
 
 ### 8.7 What it is worth (RQ8)
 
@@ -108,7 +108,7 @@ For someone who must decide whether to protect against an extreme hour, probabil
 
 ![Planned tests](../results/figures/12_hypothesis_tests.png)
 
-*Figure 9. Planned comparisons measured in average precision.*
+Figure 9: **Planned comparisons measured in average precision.** Points: difference on 2026. Lines: 95% intervals from resampling weeks. After correction for several tests, none is significant.
 
 | | Verdict |
 |---|---|
@@ -124,13 +124,13 @@ For someone who must decide whether to protect against an extreme hour, probabil
 
 ![Robustness](../results/figures/16_robustness.png)
 
-*Figure 10. Classifier against direct score under other choices.*
+Figure 10: **Classifier against direct score under other choices.** (a) Other definitions of a high price. (b) Other periods. (c) Other training data. Lines: 95% intervals, not corrected.
 
 ## 10. When it fails
 
 ![Case studies, picked by rule](../results/figures/17_case_studies.png)
 
-*Figure 11. Seven days picked by rule, not by hand.*
+Figure 11: **Seven days picked by rule, not by hand.** (a) The spike that started the project. (b, c) The most severe high and negative prices with an alarm. (d) The most confident false alarm. (e) The largest error with a narrow range. (f) The largest disagreement. (g) The day on which a simple copy beat the mix by the most.
 
 - **20 January 2025, the spike that started this project, would have been missed.** The selected classifier gave 1.3% for 17:00; an alarm needs 4.5%. Of 37 scores compared with their own cut-off, only the random forest crossed it, barely (16.2% against 15.2%). The mix put the 90% level at 289 €/MWh; the price was 583. Residual demand was high, at 66 GW. But since 2023, 41 earlier hours had been about as tight, and 36 of them stayed below their limit.
 - **3 December 2026**, the most severe episode of 2026, was flagged with 91%, but the price (937) was still double the forecast (475). Detecting and quantifying are different problems.
