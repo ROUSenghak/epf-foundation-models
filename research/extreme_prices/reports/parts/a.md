@@ -13,7 +13,7 @@ Forecasting the exact height of a spike may be too much to ask. This report asks
 ### Research questions
 
 | | Question | Section |
-|---|---|---|
+|------|------------------------------------------------------------|--------|
 | RQ1 | How often do extremes occur, how long do they last, and do they cluster? | 8.1 |
 | RQ2 | Under which market conditions do they occur? | 8.1 |
 | RQ3 | Does a dedicated classifier beat a simple threshold on a price forecast? | 8.2 |

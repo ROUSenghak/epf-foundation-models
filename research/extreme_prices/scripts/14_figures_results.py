@@ -1,4 +1,4 @@
-"""Figures 7-18: tail models, uncertainty, detection, regimes, failures and battery. Everything is read from saved predictions.
+"""Figures 7-20: tail models, uncertainty, detection, regimes, failures and battery. Everything is read from saved predictions.
 
     python 14_figures_results.py            # all
     python 14_figures_results.py 9 12       # only some
@@ -154,6 +154,10 @@ def ablation():
     save(fig, "11_ablation")
 
 
+NAMES = {"H1": "H1  High prices: classifier − best direct score", "H1 (strict)": "       the same, strict information", "H1n": "H1n  Negative prices: classifier − best direct score", "H1n (strict)": "       the same, strict information",
+         "H2": "H2  High prices: adding uncertainty and disagreement", "H2n": "H2n  Negative prices: adding uncertainty and disagreement", "H5": "H5  Large errors: classifier − width of the range"}
+
+
 @fig_(12)
 def hypotheses():
     t = pd.read_csv(METRICS / "hypothesis_tests.csv")
@@ -164,9 +168,9 @@ def hypotheses():
         c = INK if r.low > 0 or r.high < 0 else "#9a9a9a"
         ax.plot([r.low, r.high], [i, i], color=c, lw=1.6)
         ax.plot(r["diff"], i, "o", color=c, ms=6)
-    ax.set(title="Gain in average precision on 2026", xlabel="Difference, with 95% interval from resampling weeks", yticks=range(len(a)), yticklabels=[f"{r.id}  {r.comparison}" for r in a.itertuples()])
+    ax.set(title="Gain in average precision on 2026", xlabel="Difference, with 95% interval from resampling weeks", yticks=range(len(a)), yticklabels=[NAMES[i] for i in a.id])
     ax.grid(axis="y", visible=False)
-    save(fig, "12_hypothesis_tests", "Dark: the interval excludes zero (before correction for several tests).")
+    save(fig, "12_hypothesis_tests", "Dark: the interval excludes zero (before correction for several tests; after it, none does).")
 
 
 @fig_(13)
@@ -207,7 +211,7 @@ def risk_coverage():
 def battery_fig():
     t = pd.read_csv(METRICS / "battery_evaluation.csv")
     b = t[t.assumption == "base"].sort_values("EUR per day")
-    names = {"soft": "Regime mixture", "median": "Regime mixture, median", "direct correction": "Correction without regimes", "mix": "Mix", "lear": "LEAR", "dnn": "DNN", "chronos": "Chronos-2", "tabpfn": "TabPFN-2", "naive": "Copy of a past day", "perfect foresight": "Perfect foresight"}
+    names = {"soft": "Regime mixture", "median": "Regime mixture, median", "direct correction": "Correction without regimes", "mix": "Mix", "lear": "LEAR", "dnn": "DNN", "chronos": "Chronos-2", "tabpfn": "TabPFN-2", "naive": "Copy of a past day", "perfect foresight": "Perfect foresight", "average day (last 28 days)": "Average of the last 28 days"}
     fig, axs = plt.subplots(1, 2, figsize=(10.5, 4), width_ratios=[1.25, 1])
     axs[0].barh(range(len(b)), b["EUR per day"], 0.62, color=["#bbbbbb" if f == "perfect foresight" else COLOR["mix"] if f in ("mix", "soft") else "#8d9db0" for f in b.forecast])
     for i, (v, c) in enumerate(zip(b["EUR per day"], b["capture %"])):
@@ -220,7 +224,7 @@ def battery_fig():
         axs[1].plot(s.loc[order, k], range(7), mk, color=c, ms=6, label=names.get(k, k))
     axs[1].set(title="Under other assumptions", xlabel="Share of perfect foresight (%)", yticks=range(7), yticklabels=["Base case", "No wear cost", "Wear 15 €/MWh", "Efficiency 80%", "1 MWh", "4 MWh", "2 cycles per day"])
     axs[1].invert_yaxis()
-    axs[1].legend(loc="lower left")
+    axs[1].legend(loc="upper center", bbox_to_anchor=(0.45, -0.16), ncols=4, columnspacing=1.0, handletextpad=0.2, fontsize=7.8)
     save(fig, "15_battery", "Simulation: one battery that does not move prices, no fees or limits beyond those stated.")
 
 
@@ -236,7 +240,7 @@ def robustness():
             ax.plot([r.low, r.high], [i, i], color=c, lw=1.2, alpha=0.6)
             ax.plot(r.diff, i, "o", color=c, ms=4.5)
         ax.axvline(0, color="#555555", lw=0.8)
-        ax.set(title=l, xlabel="Classifier − best direct score (average precision)", yticks=range(len(t)), yticklabels=[f"{r.case.replace('high: ', '').replace('neg: ', '')} ({int(r.events)} h)" for r in t.itertuples()])
+        ax.set(title=l, xlabel="Classifier − direct score (AP)", yticks=range(len(t)), yticklabels=[f"{r.case.replace('high: ', '').replace('neg: ', '')} ({int(r.events)} h)" for r in t.itertuples()])
         ax.tick_params(axis="y", labelsize=7.5)
         ax.grid(axis="y", visible=False)
     axs[1].plot([], [], "o", color=HIGH, label="High")
@@ -248,7 +252,7 @@ def robustness():
 @fig_(17)
 def cases():
     t = pd.read_csv(TABLES / "case_studies.csv")
-    t = t[t.day != "none"].replace({"case": {"20 January 2025": "The spike of the earlier study, no alert"}})
+    t = t[t.day != "none"].replace({"case": {"20 January 2025": "The spike of the earlier study, missed"}})
     fig, axs = plt.subplots(2, 4, figsize=(13, 5.6), sharex=True)
     for ax, r in zip(axs.flat, t.itertuples()):
         d = md.pos(r.day)
@@ -302,7 +306,7 @@ def importance():
 
 @fig_(19)
 def strict():
-    fig, axs = plt.subplots(1, 2, figsize=(9.5, 4))
+    fig, axs = plt.subplots(1, 2, figsize=(9.5, 5))
     for ax, (name, (c, t)) in zip(axs, EVC.items()):
         for s, ls, lab in (("B", "-", "retrospective"), ("A", "--", "strict, before the auction")):
             D = detection(name, s)
@@ -311,8 +315,35 @@ def strict():
                 pr, rc, _ = precision_recall_curve(y, D[k].ravel())
                 ax.plot(rc, pr, color=col, ls=ls, label=f"{l}, {lab} ({ev.ap(y, D[k].ravel()):.2f})")
         ax.set(title=f"{t}, 2026", xlabel="Share of extreme hours found (recall)", ylabel="Share of alerts that are right (precision)", xlim=(0, 1), ylim=(0, 1.02))
-        ax.legend(loc="lower left" if name == "neg" else "upper right", title="Average precision in brackets", title_fontsize=8, fontsize=7.8)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncols=1, title="Average precision in brackets", title_fontsize=8, fontsize=7.8)
     save(fig, "19_strict_information", "Strict: no wind and solar forecast for the delivery day.")
+
+
+@fig_(20)
+def timing():
+    t, d = pd.read_csv(METRICS / "information_timing.csv"), pd.read_csv(METRICS / "information_timing_differences.csv")
+    order = ["strict", "strict + weather", "retrospective"]
+    ticks = ["Before the auction,\nno wind or solar", "Before the auction,\n+ archived weather", "Late forecast,\nafter the auction"]
+    fig, axs = plt.subplots(1, 3, figsize=(11.5, 3.9), width_ratios=[1, 1, 0.8])
+    for ax, (name, (c, title)) in zip(axs, EVC.items()):
+        for k, (score, lab, mk, dx) in enumerate((("direct", "Chronos-2, probability read directly", "o", -0.05), ("classifier", "Classifier", "s", 0.05))):
+            v = t[(t.event == name) & (t.score == score)].set_index("information").AP[order]
+            ax.plot(np.arange(3) + dx, v, mk + "-", color=(c, INK)[k], ms=7, label=lab)
+            if k == 0:
+                for i, x in enumerate(v):
+                    ax.annotate(f"{x:.2f}", (i + dx, x), (0, -14), textcoords="offset points", ha="center", fontsize=8.5, color=INK)
+        ax.set(title=title + ", 2026", ylabel="Average precision", ylim=(0, 1), xlim=(-0.35, 2.35), xticks=range(3), xticklabels=ticks)
+        ax.tick_params(axis="x", labelsize=7.5)
+        ax.legend(loc="lower right")
+    m = t.drop_duplicates("information").set_index("information")["MAE of Chronos-2"][order]
+    axs[2].bar(range(3), m, 0.6, color=COLOR["chronos"])
+    for i, x in enumerate(m):
+        axs[2].text(i, x + 0.3, f"{x:.1f}", ha="center", fontsize=8.5)
+    axs[2].set(title="Price forecast of Chronos-2, 2026", ylabel="Mean absolute error (€/MWh)", xticks=range(3), xticklabels=ticks, ylim=(0, m.max() * 1.1))
+    axs[2].tick_params(axis="x", labelsize=7)
+    axs[2].grid(axis="x", visible=False)
+    g = lambda n, k: "{diff:+.2f} [{low:+.2f}, {high:+.2f}]".format(**d[(d.event == n) & (d.score == "direct") & (d.comparison == k)].iloc[0])
+    save(fig, "20_information_timing", f"Same model in all three cases. Gain from weather, read directly: high {g('high', 'W - A')}, negative {g('neg', 'W - A')}. Weather: Open-Meteo (CC BY 4.0).")
 
 
 if __name__ == "__main__":

@@ -26,5 +26,6 @@ $PY $S/09_evaluate.py timing; $PY $S/09_evaluate.py tests
 for p in validation evaluation; do $PY $S/05_ablation.py high lgbm $p; $PY $S/05_ablation.py neg logit_l2 $p '{"C": 0.01}'; done
 for w in 30 90 180 365; do $PY $S/11_robustness.py definitions $w; done
 for p in fixed periods windows; do $PY $S/11_robustness.py $p; done
-$PY $S/13_cases.py; $PY $S/10_figures_market.py; $PY $S/14_figures_results.py
+$PY $S/13_cases.py; $PY $S/18_spike_check.py; $PY $S/20_review_checks.py; $PY $S/10_figures_market.py; $PY $S/14_figures_results.py
+$PY $S/19_carousel.py; $PY research/extreme_prices/notebooks/build.py; $PY research/extreme_prices/reports/build.py      # the report needs pandoc and xelatex
 $PY -m pytest -q research/extreme_prices/tests

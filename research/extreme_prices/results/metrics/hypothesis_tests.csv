@@ -1,0 +1,11 @@
+id,comparison,measure,A,B,diff,low,high,p,"interval, blocks of 3","interval, blocks of 14","interval, blocks of 28",p_holm,supported
+H1,high: classifier against 'tabpfn: scaled',AP,0.66386,0.60081,0.06304,-0.08847,0.21191,0.55345,"[-0.0870, 0.2002]","[-0.1068, 0.2088]","[-0.0838, 0.2134]",1.0,False
+H1 (strict),high: classifier against 'mix_A: scaled',AP,0.39318,0.42099,-0.02781,-0.10191,0.0463,0.56144,"[-0.1004, 0.0390]","[-0.1039, 0.0479]","[-0.0983, 0.0446]",,False
+H1n,neg: classifier against 'mix: range',AP,0.88455,0.88905,-0.00449,-0.01545,0.00952,0.51548,"[-0.0162, 0.0087]","[-0.0153, 0.0112]","[-0.0157, 0.0143]",1.0,False
+H1n (strict),neg: classifier against 'mix_A: point',AP,0.68137,0.66315,0.01822,-0.00819,0.05375,0.1978,"[-0.0074, 0.0471]","[-0.0114, 0.0544]","[-0.0113, 0.0615]",,False
+H2,high: groups ABCDE against ABC,AP,0.66386,0.71319,-0.04934,-0.1019,-0.00872,0.02797,"[-0.0989, -0.0083]","[-0.1048, -0.0082]","[-0.1033, -0.0113]",0.1958,False
+H2n,neg: groups ABCDE against ABC,AP,0.87727,0.87921,-0.00194,-0.02794,0.03504,0.8971,"[-0.0272, 0.0316]","[-0.0282, 0.0339]","[-0.0246, 0.0416]",1.0,False
+H3,high: Pareto against empirical residual tail,"log loss, sign reversed",-0.0335,-0.03337,-0.00012,-0.00029,-1e-05,0.01399,"[-0.0003, -0.0000]","[-0.0003, -0.0000]","[-0.0003, -0.0000]",0.11189,False
+H4,soft regime mixture against the mix,"MAE, sign reversed",-14.12259,-13.73629,-0.38631,-1.19031,0.52701,0.38761,"[-1.1598, 0.5584]","[-1.1758, 0.5356]","[-1.1821, 0.3433]",1.0,False
+H5,large errors: classifier (lgbm) against width / limit,AP,0.36603,0.38471,-0.01868,-0.05542,0.02505,0.45954,"[-0.0578, 0.0288]","[-0.0579, 0.0229]","[-0.0560, 0.0233]",1.0,False
+H6,battery: soft regime mixture against the mix,EUR per day,248.13035,248.20641,-0.07606,-0.54841,0.54392,0.77323,"[-0.6034, 0.4994]","[-0.4957, 0.4565]","[-0.4225, 0.4102]",1.0,False

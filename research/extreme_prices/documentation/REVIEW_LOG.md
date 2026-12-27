@@ -59,3 +59,61 @@ Paths are relative to `research/extreme_prices/`.
 - Which weather run Open-Meteo really returns, and the publication vintages of SMARD (the study says they cannot be checked).
 - `10_figures_market.py`, `14_figures_results.py`, the literature review, and the 2026 branches of the scripts: they were read or skipped, never run.
 - Battery with losses against a second solver; Chronos-2 pretraining overlap with 2019–2025.
+
+# Second review
+
+**The reviewer is a separate AI agent, not a human referee**; it is the same agent as in the first review and wrote none of the code. Done on 27 December 2026,
+after 2026 was scored: commits cbe52a9 and d2bc4e1, the uncommitted results, and RESULTS.md as saved at 05:44 (line numbers below refer to it).
+Nothing but this section was changed.
+
+**Summary.** The numbers hold: the eight planned tests and the timing table were computed again with separate code and agree. No leakage was found. The gain
+from archived weather survived every attack tried. The problems are in the wording: three claims in RESULTS.md go further than the tables.
+
+## Findings
+
+| # | Severity | Finding | Evidence | Recommended correction | Status |
+|---|---|---|---|---|---|
+| 20 | **Major** (claim) | **"What the classifier does give is a probability" rests on a weak opponent.** It is compared with the isotonic version of scaled TabPFN-2, which was not a strong score in 2026. Against the mix with an empirical residual tail there is no difference for high prices; the text mentions its log loss but not that its Brier score is as good. For negative prices the classifier is not better than the isotonic score, and this is left out | RESULTS.md:57-58. High, classifier minus mix + tail: Brier 0.0001 [-0.0016, 0.0016], log loss -0.0013 [-0.0063, 0.0034]. Negative, `secondary_measures.csv`: Brier 0.0159 against 0.0155, log loss 0.0542 against 0.0521, both intervals include zero. (Against the residual tail the negative classifier has the better Brier score: -0.0015 [-0.0027, -0.0003]) | Say: good probabilities for high prices also come from the mix with a residual tail; no classifier is needed for that. Add the negative-price result | fixed (recomputed in `20_review_checks.py`, same result; text rewritten) |
+| 21 | **Major** (claim) | **"On top of the point forecasts they add nothing" is true for AP only.** For negative prices, with the same settings, uncertainty and disagreement improve the log loss in 2026. So "it did not carry over" is also too strong | RESULTS.md:83-84. `ablation_neg_logit_l2_evaluation.csv`: log loss 0.0570 → 0.0522, Brier 0.0165 → 0.0153. Paired bootstrap: log loss -0.0049 [-0.0087, -0.0010], Brier -0.0012 [-0.0027, 0.0002]. With separately chosen settings (`secondary_measures.csv`) the gain is -0.0013 and unclear | Write "add nothing to the ranking"; report the log loss next to it, as decision 16 promised. Secondary and uncorrected | fixed (recomputed; log loss now stated next to AP) |
+| 22 | **Major** (claim) | **The first headline uses setting B to say that extremes are predictable "one day ahead".** The plan says that B is never described as achievable. The evidence for a real alarm is setting W. The false alarms are also shown only in hours | RESULTS.md:8. `alerts_high_B.csv`: 107 alert days, 55 of them without any high hour. `alerts_high_W.csv`: 109 alert days, 59 without | Lead with W: 50 of 52 days, 88% of the hours, 19 false hours per 30 days. Give B as the retrospective benchmark. Add that more than half of the alert days are false | fixed (W leads; false alarm days given everywhere) |
+| 23 | Minor | **"Strict information costs more than any model choice" is false.** The naive forecast (88.0%) and the 28-day average (92.0%) capture less than strict Chronos-2 (94.3%) | RESULTS.md:113, `battery_evaluation.csv` | "more than the choice between the trained models" | fixed |
+| 24 | Minor | **The alarm value is shown for one cost ratio and one event.** The general statement does not hold at high cost ratios, nor against the residual tail | RESULTS.md:114, `alert_value_evaluation.csv`. High, ratio 0.7: classifier 0.064, yes/no forecast 0.144, tail 0.126. Negative, ratio 0.05: classifier and tail both 0.913; ratio 0.7: yes/no 0.483, classifier 0.465 | Limit the sentence to cheap protection (ratio up to about 0.3) and show the other ratios | fixed (limited to cheap protection; five cost ratios shown) |
+| 25 | Minor | **Setting W for negative prices is missing**, and it is weaker: the false-alarm budget is exceeded there too. The open gap between W and B for negative prices could be larger than the 0.05 of interest | `alerts_neg_W.csv`: 78% of hours, 69 of 88 days, 13.9 false hours per 30 days. RESULTS.md:59 gives only the 9.7 of setting B; RESULTS.md:75: +0.067 [-0.014, 0.174] | Add it, and call the negative W–B comparison inconclusive | fixed (table of all alarms; the negative W–B gap is called inconclusive) |
+| 26 | Minor | **"Rather harmful" (H2) is not backed by the planned test.** The Holm-adjusted p-value is 0.20, and on validation the two arms were about equal | RESULTS.md:21, `hypothesis_tests.csv` | "No useful effect; the point estimate is negative" | fixed |
+| 27 | Minor | **Comparisons chosen after the fact are not all marked.** "Best of the other trained classifiers" is picked on 2026. Two of the "six periods" are the validation period on which models and baseline were chosen. Four intervals out of 20 exclude zero without any correction | RESULTS.md:47, 118-119; `robustness_periods.csv` | Mark the row as chosen on 2026; write "three of four quarters of 2026"; say that the 20 intervals are uncorrected | fixed |
+| 28 | Minor | **Finding 4 is closed as "high200 reported in the same detail", but RESULTS.md gives it one line without scores** | RESULTS.md:60. `detection_high200_B.csv`, `alerts_high200_B.csv`: AP 0.958 against 0.958, 94% of hours, 144 of 159 days, 28 false hours per 30 days | Add a high200 column or a short table | fixed (200 €/MWh added to the alarm table, with AP) |
+| 29 | Minor | **"0.40 without a wind and solar forecast" is one model, not the best that strict information allows.** Strict Chronos-2 gets no renewable input at all for day D. The best strict score reaches 0.421 | RESULTS.md:10, 69; `detection_high_A.csv` (mix_A, scaled) | Say it next to the table. The gain from weather stays about 0.20 against that score | fixed |
+| 30 | Note | The choices for A, W and high200 were frozen after the 2026 results of setting B were known, and decisions 22–25 entered the log only then. The rule itself was in cbe52a9 and leaves no freedom; the one-model timing comparison was already in 53994b3 | `git log`, `experiments.jsonl`; the rule was applied again and gives the frozen file | One sentence in RESULTS.md or LIMITATIONS.md | fixed (RESULTS.md and LIMITATIONS.md) |
+| 31 | Note | The constants of the weather stand-in (ridge 30, 450 days, 180-day half-life, turbine curve) are set by hand, with no record of how, and the script prints its 2026 gap to the published forecast | `15_weather.py`, function `proxy` | Record that they were not tuned, or how | fixed (LIMITATIONS.md). The session record shows the constants were written once and never changed; only the sunshine hour was corrected, after finding 3 |
+| 32 | Note | Some numbers lack their context. 45% and 50% (next day) cover 2019–2026, the residual-demand tenths 2023–2026. The tail counts of 10 hold only after scaling by the range (19–21 without). 9.8 €/MWh belongs to the plain width (width / limit gives 9.9), and to leaving out single hours; leaving out whole days gives 11.3–11.5 | RESULTS.md:35, 38, 90, 108; `clustering.csv`, `evt_tail_counts_evaluation.csv`, `risk_coverage_evaluation.csv` | Add the period or condition | fixed (periods and conditions added) |
+
+## The weather gain, attacked
+
+| Possible artefact | Test | Result |
+|---|---|---|
+| `_previous_day2` is newer than the auction | ICON and GFS, wind and sunshine, 10 June, 14 October and 3 December 2026, compared with single archived runs | All 213 values (wind at every hour, sunshine by day) come from the newest run at least 48 hours old. Latest start: 18 UTC on D-2 |
+| The same in 2024 and 2025 | Single runs are not archived there. Gap of ICON wind to the newest runs, by suffix, at one point | Grows steadily: 3.5, 5.3, 6.9, 8.6 km/h (2024) and 3.1, 5.0, 7.5, 9.8 (2025) for 1 to 4 days. Consistent with real lead times, not proof |
+| The stand-in contains the published forecast of day D | Published values and prices from day D on replaced, for three days of 2026 | Stand-in up to and including D unchanged; later months change, so the test can detect a leak |
+| The stand-in is suspiciously good | Gap to the published forecast | 3.0 GW in 2026, against 8.6 GW for yesterday's value. With the weather of a random day of the same month: 9.2 GW |
+| Chronos-2 sees the published value | Chronos-2 run again for four days of 2026 with garbage from day D on | Saved W and A forecasts reproduced to 0.0003 €/MWh |
+| Missing W days silently use setting B | `setup.forecast` would do that | No such day in validation or 2026 |
+| One lucky episode | Leave out any one week; months; 28-day blocks | High: gain between 0.196 and 0.235, positive in all eight months with enough events, interval [0.147, 0.263]. Negative: 0.140 to 0.179; one month (February) is worse |
+| Classifiers in A and W not comparable | The direct reading uses no training at all | Same gain (0.221), so training on published values before May 2024 cannot explain it |
+
+Validation shows the same pattern (0.309 → 0.542). What stays open: the demand forecast may contain later revisions. It is the same in A and W, so it does not explain their difference.
+
+## Checked and found correct
+
+- **Numbers:** H1, H1n, H3, H4, H5, H6, strict H1 and H1n, all intervals within bootstrap noise, Holm, the timing table (AP read directly, MAE), and recall, hits and false alarms at the validation cut-off for all seven event and setting pairs. Prices and labels came from the raw CSV. The other figures in RESULTS.md were compared with the tables; only findings 23 and 32 differ.
+- **Spike of 20 January 2025:** only the random forest raises an alarm. The widest-range figures (36 against 9 €/MWh) also agree.
+- **Choices:** no setting-B choice changed between cbe52a9 and d2bc4e1, and no model, feature, metric or evaluation code did. The rule applied to the validation tables returns every frozen classifier and baseline. According to the registry, every 2026 score came after its freeze.
+- **2026 branches of 06, 07, 08, 09, 11, 12, 13 (by reading):** fits end before each month; model choices come from `selected.yaml`. Fixed in the code instead: the soft mixture (H4, H6), the settings of the failure classifiers, and TabPFN-2 as classifier.
+- **Strict LEAR:** the forecast for 1 January 2026 is reproduced exactly with garbage prices and wind + solar from that day on.
+- **Verdicts:** all eight follow the rules of the plan. Only the addition in finding 26 goes beyond them.
+
+## Not checked
+
+- H2 and H2n were not refitted; their AP and intervals were read from the table. The classifier rows of the timing table were not recomputed.
+- LEAR (A) on one day only, Chronos-2 on four; TabPFN-2 and DNN forecasts were not produced again.
+- Weather runs of 2024 and 2025 against single archived runs; revisions of the demand forecast.
+- Figures, notebooks, the report and LITERATURE_REVIEW.md.
