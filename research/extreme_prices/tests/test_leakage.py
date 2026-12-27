@@ -99,3 +99,12 @@ def test_recalibration_uses_the_past_only(toy):
 def test_month_blocks_are_chronological_and_complete(toy):
     b = models.month_starts(toy.days, "2015-10-01", "2016-02-08")
     assert len(b) == 5 and all(x[1] == y[0] for x, y in zip(b, b[1:]))
+
+
+def test_exceed_probability_known_values():
+    lev = np.array(features.TAIL_LEVELS)
+    q = np.tile(np.linspace(0, 100, 21), (1, 24, 1))
+    f = lambda u: features.exceed_probability(q, np.array([float(u)]))[0, 0]
+    assert f(50) == pytest.approx(0.5) and f(100) == pytest.approx(0.01, abs=1e-6) and f(5) == pytest.approx(0.95)
+    assert 0 < f(300) < f(150) < 0.01 and f(-50) > 0.99
+    assert len(lev) == 21 and (np.diff([f(u) for u in range(-50, 200, 3)]) <= 1e-9).all()

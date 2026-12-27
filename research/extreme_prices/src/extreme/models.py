@@ -30,14 +30,14 @@ def make(kind: str, **kw):
                                  class_weight=cw, max_iter=1000, random_state=SEED)
         return make_pipeline(SimpleImputer(strategy="median"), RobustScaler(quantile_range=(5, 95)), FunctionTransformer(clip8), est)
     if kind == "rf":
-        d = dict(n_estimators=300, min_samples_leaf=10, max_features="sqrt", max_samples=0.5)
+        d = dict(n_estimators=200, min_samples_leaf=10, max_features="sqrt", max_samples=0.5)
         return make_pipeline(SimpleImputer(strategy="median"),
-                             RandomForestClassifier(**{**d, **kw}, class_weight=cw, n_jobs=4, random_state=SEED))
+                             RandomForestClassifier(**{**d, **kw}, class_weight=cw, n_jobs=3, random_state=SEED))
     if kind == "lgbm":
         from lightgbm import LGBMClassifier
         d = dict(n_estimators=200, learning_rate=0.03, num_leaves=7, min_child_samples=50, subsample=0.7, subsample_freq=1,
                  colsample_bytree=0.5, reg_lambda=10.0)
-        return LGBMClassifier(**{**d, **kw}, class_weight=cw, n_jobs=4, random_state=SEED, verbose=-1, deterministic=True, force_row_wise=True)
+        return LGBMClassifier(**{**d, **kw}, class_weight=cw, n_jobs=3, random_state=SEED, verbose=-1, deterministic=True, force_row_wise=True)
     raise ValueError(kind)
 
 
@@ -78,4 +78,20 @@ def recalibrate(p: np.ndarray, y: np.ndarray, days, first: str, last: str, min_e
             continue
         m = LogisticRegression(C=1e3).fit(z[:a][past][:, None], y[:a][past].astype(int))
         out[a:b] = m.predict_proba(z[a:b].reshape(-1, 1))[:, 1].reshape(-1, 24)
+    return out
+
+
+def isotonic_probability(score: np.ndarray, y: np.ndarray, days, first: str, last: str, train_from: str) -> np.ndarray:
+    """Turns any score into a probability with a monotone step function learned each month on past days.
+
+    For a yes/no event this is isotonic distributional regression on one input: no tuning, and the ranking stays the same apart from ties.
+    """
+    from sklearn.isotonic import IsotonicRegression
+    out, begin = np.full(score.shape, np.nan), int(np.searchsorted(days, pd.Timestamp(train_from)))
+    for a, b in month_starts(days, first, last):
+        s, t = score[begin:a].ravel(), y[begin:a].ravel()
+        ok = np.isfinite(s) & np.isfinite(t)
+        n = ok.sum()
+        p = IsotonicRegression(out_of_bounds="clip").fit(s[ok], t[ok]).predict(score[a:b].ravel())
+        out[a:b] = np.clip(p, 0.5 / (n + 1), 1 - 0.5 / (n + 1)).reshape(-1, 24)      # never exactly 0 or 1
     return out

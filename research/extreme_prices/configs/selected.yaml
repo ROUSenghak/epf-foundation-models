@@ -1,0 +1,4 @@
+# Frozen on the validation period (July 2024 - December 2025). PROVISIONAL until the long training span is validated.
+regime_detectors:            # short span, all base models
+  high: {kind: lgbm, params: {num_leaves: 15, n_estimators: 300}}
+  neg: {kind: rf, params: {}}

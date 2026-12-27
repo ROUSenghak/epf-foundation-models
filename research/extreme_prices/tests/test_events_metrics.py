@@ -102,3 +102,20 @@ def test_bootstrap_and_dm():
 def test_blocks_keep_neighbours_together():
     i = stats.block_days(100, 7, 20)
     assert i.shape == (20, 100) and (np.diff(i[:, :7]) % 100 == 1).all()
+
+
+def test_brier_parts_add_up_and_isotonic_uses_the_past():
+    from extreme import models
+    rng = np.random.default_rng(0)
+    p = rng.random(5000)
+    y = (rng.random(5000) < p ** 2).astype(int)
+    b = ev.brier_parts(y, p)
+    assert b["miscalibration"] - b["discrimination"] + b["uncertainty"] == pytest.approx(ev.brier(y, p)) and b["miscalibration"] > 0.02
+    days = pd.date_range("2024-01-01", periods=200)
+    s = rng.normal(size=(200, 24))
+    t = (s + rng.normal(size=s.shape) > 1.5).astype(float)
+    a = models.isotonic_probability(s, t, days, "2024-04-01", "2024-06-30", "2024-01-01")
+    t2 = t.copy()
+    t2[121:] = 1                                                             # from 1 May on
+    c = models.isotonic_probability(s, t2, days, "2024-04-01", "2024-06-30", "2024-01-01")
+    assert np.array_equal(a[91:152], c[91:152]) and not np.array_equal(a[152:182], c[152:182])
