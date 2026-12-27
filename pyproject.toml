@@ -23,6 +23,8 @@ dependencies = [
 # peft is required for LoRA: without it Chronos silently falls back to full fine-tuning.
 gpu = ["chronos-forecasting>=3.0,<4", "peft>=0.18.1"]
 dev = ["pytest>=8"]
+# Needed only for research/extreme_prices (statsmodels is used by one test)
+extremes = ["lightgbm>=4.5", "pyyaml>=6", "statsmodels>=0.14"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

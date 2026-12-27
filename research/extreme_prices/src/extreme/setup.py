@@ -4,7 +4,9 @@ from __future__ import annotations
 import hashlib
 from functools import lru_cache
 
+import lightgbm
 import numpy as np
+import sklearn
 import yaml
 
 from . import events, features, models
@@ -15,9 +17,11 @@ PROTOCOL = yaml.safe_load((HERE / "configs" / "protocol.yaml").read_text())
 VAL, EVAL = PROTOCOL["periods"]["validation"], PROTOCOL["periods"]["evaluation"]
 LONG, SHORT = PROTOCOL["periods"]["long_train_from"], PROTOCOL["periods"]["short_train_from"]
 BUDGET = PROTOCOL["false_alarm_budget_per_30_days"]
+JUST_BELOW = 0.005                       # prices move in steps of 0.01: P(price < 0) is P(price <= -0.005), so exact zeros do not count
 ORDER = ["logit_l2", "logit_l1", "rf", "lgbm"]                        # simplest first
 BASE = {("B", "short"): ["chronos", "tabpfn", "lear", "dnn"], ("B", "long"): ["chronos", "lear"],
-        ("A", "long"): ["chronos_A", "lear_A"], ("A", "short"): ["chronos_A", "lear_A"], ("W", "long"): ["chronos_W"]}
+        ("A", "long"): ["chronos_A", "lear_A"], ("A", "short"): ["chronos_A", "lear_A"], ("W", "long"): ["chronos_W"],
+        ("B", "one"): ["chronos"], ("A", "one"): ["chronos_A"], ("W", "one"): ["chronos_W"]}      # one model, three information sets
 
 
 @lru_cache(None)
@@ -86,9 +90,11 @@ def direct_scores(name: str, setting: str = "B", window: int = 90, q: float = 0.
     for m in models:
         p, qs = forecast(m)
         out[f"{m}: point"] = sign * (p - u[:, None])
+        if name == "high":                      # the same rescaling the classifiers get
+            out[f"{m}: scaled"] = (p - u[:, None]) / features.relative_scale(market().price, u)[1][:, None]
         if qs is not None:
             out[f"{m}: range"] = sign * features.exceed_score(qs, u)
-    p = features.exceed_probability(tails(setting), u)
+    p = features.exceed_probability(tails(setting), u - JUST_BELOW * (name == "neg"))
     out[f"chronos{'' if setting == 'B' else '_' + setting}: probability"] = 1 - p if name == "neg" else p
     return out
 
@@ -107,7 +113,8 @@ def detector(name: str, setting: str = "B", span: str = "short", kind: str = "lg
     train_from = train_from or (SHORT if span == "short" else LONG)
     stop = 24 * (market().pos(last) + 1)
     h = hashlib.sha256(x.to_numpy()[:stop].tobytes() + y[:stop // 24].tobytes())
-    h.update(repr((list(x.columns), kind, first, last, train_from, sorted(kw.items()))).encode())
+    h.update(repr((list(x.columns), first, last, train_from, sorted(kw.items()), models.make(kind, **{k: v for k, v in kw.items() if k not in ("window_days", "min_events")}).get_params(),
+                   sklearn.__version__, lightgbm.__version__)).encode())
     path = PRED / "detectors" / f"{name}_{setting}_{span}_{kind}_{h.hexdigest()[:12]}.npy"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)

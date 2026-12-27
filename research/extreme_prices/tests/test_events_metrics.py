@@ -119,3 +119,12 @@ def test_brier_parts_add_up_and_isotonic_uses_the_past():
     t2[121:] = 1                                                             # from 1 May on
     c = models.isotonic_probability(s, t2, days, "2024-04-01", "2024-06-30", "2024-01-01")
     assert np.array_equal(a[91:152], c[91:152]) and not np.array_equal(a[152:182], c[152:182])
+
+
+def test_dm_variance_matches_statsmodels():
+    sm = pytest.importorskip("statsmodels.api")
+    rng = np.random.default_rng(3)
+    d = np.convolve(rng.normal(0.2, 1, 305), np.ones(5) / 5, "valid")
+    r = stats.dm_hac(d, np.zeros_like(d))
+    fit = sm.OLS(d, np.ones_like(d)).fit(cov_type="HAC", cov_kwds={"maxlags": r["lag"], "use_correction": False})
+    assert r["stat"] == pytest.approx(fit.tvalues[0], rel=1e-6)

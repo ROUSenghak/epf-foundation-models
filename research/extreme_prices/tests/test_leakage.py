@@ -93,7 +93,7 @@ def test_recalibration_uses_the_past_only(toy):
     y[toy.pos("2015-10-01"):] = 1
     c1 = models.recalibrate(p, y, toy.days, "2015-08-01", "2015-12-31")
     e = toy.pos("2015-11-01")
-    assert np.array_equal(c0[:e], c1[:e]) and not np.array_equal(c0[e:], c1[e:])
+    assert np.isnan(c0[:toy.pos("2015-08-01")]).all() and np.array_equal(c0[:e], c1[:e], equal_nan=True) and not np.array_equal(c0[e:], c1[e:])
 
 
 def test_month_blocks_are_chronological_and_complete(toy):

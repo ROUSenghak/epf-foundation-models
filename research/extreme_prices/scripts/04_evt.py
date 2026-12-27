@@ -11,7 +11,7 @@ import pandas as pd
 from extreme import evaluate as ev
 from extreme import evt, registry
 from extreme.paths import METRICS, PRED, TABLES
-from extreme.setup import EVAL, SHORT, VAL, event, forecast, market, positions
+from extreme.setup import EVAL, JUST_BELOW, SHORT, VAL, event, forecast, market, positions
 
 phase = sys.argv[1]
 period = EVAL if phase == "evaluation" else VAL
@@ -61,7 +61,7 @@ if phase == "describe":
         c, loc, sc = st.genextreme.fit(wk, -0.1, loc=np.median(wk), scale=wk.std() * 0.78)   # a sensible start: the default one failed for 2021
         u = np.quantile(p, .98)
         xi, s = evt.fit_gpd(p[p > u] - u)
-        rows.append({"year": y, "gev_xi": -c, "gev_loc": loc, "gev_scale": sc, "gev_KS_p": st.kstest(wk, "genextreme", (c, loc, sc)).pvalue, "gpd_u98": u, "gpd_xi": xi, "gpd_sigma": s})
+        rows.append({"year": y, "gev_xi": -c, "gev_loc": loc, "gev_scale": sc, "gpd_u98": u, "gpd_xi": xi, "gpd_sigma": s})
     t = pd.DataFrame(rows).round(3)
     t.to_csv(TABLES / "evt_by_year.csv", index=False)
     print(t.to_string(index=False))
@@ -73,7 +73,7 @@ for name in ("high", "neg", "high200", "high300"):
     y, u, _ = event(name)
     for sname, sc in (("constant", flat), ("width", width)):
         for tail in ("normal", "empirical", "gpd"):
-            p, fits = evt.conditional_sf(P, mix, sc, u, days, first, last, SHORT, tail)
+            p, fits = evt.conditional_sf(P, mix, sc, u - JUST_BELOW * (name == "neg"), days, first, last, SHORT, tail)
             p = 1 - p if name == "neg" else p
             np.save(PRED / f"evt_{name}_{sname}_{tail}_{phase}.npy", p[pos].astype(np.float32))
             yy, pp = y[pos].ravel(), p[pos].ravel()

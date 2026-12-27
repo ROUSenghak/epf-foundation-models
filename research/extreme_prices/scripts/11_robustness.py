@@ -21,9 +21,10 @@ SEL = selected()
 
 def compare(name, label, where=pos, cfg=None, setting="B", period=EVAL, B=300, **d):
     y = event(name, **d)[0][where]
-    c = cfg or SEL["classifier"]["neg" if name == "neg" else "high"][setting]
+    key = name if name in ("neg", "high") else "high200"            # fixed limits use the choices made for 200 EUR/MWh
+    c = cfg or SEL["classifier"][key][setting]
     p = detector(name, setting, c["span"], c["kind"], first=period[0], last=period[1], **d, **c.get("params", {}))[where]
-    s = direct_scores(name, setting, **d)[SEL["baseline"]["neg" if name == "neg" else "high"][setting]][where]
+    s = direct_scores(name, setting, **d)[SEL["baseline"][key][setting]][where]
     if y.sum() < 10:
         return {"case": label, "events": int(y.sum())}
     r = stats.paired_bootstrap(ev.ap, y, p, s, B=B)

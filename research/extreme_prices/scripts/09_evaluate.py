@@ -1,6 +1,7 @@
 """The 2026 evaluation with the choices frozen in configs/selected.yaml, and the planned hypothesis tests.
 
     python 09_evaluate.py detect high B      # detection tables for one event and setting (also: neg, high200 / A, W)
+    python 09_evaluate.py timing             # strict, weather and retrospective information with the same model
     python 09_evaluate.py tests              # the eight planned tests with Holm correction (after 04, 06, 07, 08 'evaluation')
 """
 import sys
@@ -71,6 +72,41 @@ def detect(name, setting):
     registry.log(f"E02-detect-{name}-{setting}", "RQ3", "H1/H1n", setting=setting, model=c, period=EVAL, outputs=[f"metrics/detection_{name}_{setting}.csv", f"metrics/alerts_{name}_{setting}.csv"])
 
 
+def arm(name, groups):
+    """The two arms of H2, each with the settings that were best for its own inputs on validation."""
+    c = SEL["regime_detectors" if groups == "ABCDE" else "control_ABC"][name]
+    return detector(name, "B", "short", c["kind"], groups, *EVAL, **c.get("params", {}))[pos]
+
+
+def timing():
+    """One model (Chronos-2), one classifier recipe, three information sets: what does the late wind + solar forecast buy?"""
+    rows, keep = [], {}
+    for name in ("high", "neg"):
+        c, y = SEL["classifier"][name]["B"], event(name)[0]
+        kw = {k: v for k, v in c.get("params", {}).items() if k != "window_days"}
+        for s, lab in (("A", "strict"), ("W", "strict + weather"), ("B", "retrospective")):
+            m = "chronos" if s == "B" else f"chronos_{s}"
+            for kind, v in (("direct", direct_scores(name, s)[f"{m}: probability"]), ("classifier", detector(name, s, "one", c["kind"], first=EVAL[0], last=EVAL[1], train_from="2020-01-01", **kw))):
+                keep[name, s, kind] = v[pos]
+                rows.append({"event": name, "information": lab, "score": kind, **ev.ranking_scores(y[pos].ravel(), v[pos].ravel(), len(pos), BUDGET), **ev.probability_scores(y[pos].ravel(), v[pos].ravel()),
+                             "MAE of Chronos-2": np.abs(forecast(m)[0] - md.price)[pos].mean()})
+    t = pd.DataFrame(rows).round(4)
+    t.to_csv(METRICS / "information_timing.csv", index=False)
+    print(t[["event", "information", "score", "AP", "recall_at_budget", "brier_skill", "log_loss", "MAE of Chronos-2"]].to_string(index=False))
+    d = []
+    for name in ("high", "neg"):
+        y = event(name)[0][pos]
+        for kind in ("direct", "classifier"):
+            for a, b in (("W", "A"), ("B", "W"), ("B", "A")):
+                r = stats.paired_bootstrap(ev.ap, y, keep[name, a, kind], keep[name, b, kind], B=500)
+                d.append({"event": name, "score": kind, "comparison": f"{a} - {b}", "diff": r["diff"], "low": r["low"], "high": r["high"]})
+    d = pd.DataFrame(d).round(4)
+    d.to_csv(METRICS / "information_timing_differences.csv", index=False)
+    print(d.to_string(index=False))
+    registry.log("E11-timing", "RQ3, information", "the late wind + solar forecast carries much of the detection skill", setting="A, W, B with the same single base model", model=SEL["classifier"], period=EVAL,
+                 outputs=["metrics/information_timing.csv", "metrics/information_timing_differences.csv"])
+
+
 def tests():
     J = []
     P = md.price[pos]
@@ -80,9 +116,7 @@ def tests():
             J.append((tag if s == "B" else tag + " (strict)", f"{name}: classifier against '{SEL['baseline'][name][s]}'", "AP", ev.ap, y,
                       best_detector(name, s, *EVAL)[pos], direct_scores(name, s)[SEL["baseline"][name][s]][pos]))
     for tag, name in (("H2", "high"), ("H2n", "neg")):
-        c = SEL["regime_detectors"][name]
-        f = lambda g: detector(name, "B", "short", c["kind"], g, *EVAL, **c.get("params", {}))[pos]
-        J.append((tag, f"{name}: groups ABCDE against ABC", "AP", ev.ap, event(name)[0][pos], f("ABCDE"), f("ABC")))
+        J.append((tag, f"{name}: groups ABCDE against ABC", "AP", ev.ap, event(name)[0][pos], arm(name, "ABCDE"), arm(name, "ABC")))
     y = event("high")[0][pos]
     g, e = (np.load(PRED / f"evt_high_width_{k}_evaluation.npy").astype(float) for k in ("gpd", "empirical"))
     J.append(("H3", "high: Pareto against empirical residual tail", "log loss, sign reversed", lambda y, p: -ev.log_loss(y, p), y, g, e))
@@ -90,7 +124,7 @@ def tests():
     mae = lambda y, f: -np.abs(y - f).mean()
     J.append(("H4", "soft regime mixture against the mix", "MAE, sign reversed", mae, P, z["soft"].astype(float), z["mix"].astype(float)))
     f = np.load(PRED / "failures_evaluation.npz")
-    J.append(("H5", f"large errors: {SEL['failure_classifier']} against interval width", "AP", ev.ap, f["y"], f[SEL["failure_classifier"]].astype(float), f["width of the 80% range"].astype(float)))
+    J.append(("H5", f"large errors: {SEL['failure_classifier']} against {SEL['failure_baseline']}", "AP", ev.ap, f["y"], f[SEL["failure_classifier"]].astype(float), f[SEL["failure_baseline"]].astype(float)))
     b = pd.read_csv(METRICS / "battery_daily_evaluation.csv", index_col=0)
     J.append(("H6", "battery: soft regime mixture against the mix", "EUR per day", lambda y, p: p.mean(), P[:, :1] * 0, b[["soft"]].to_numpy(), b[["mix"]].to_numpy()))
     run = lambda j, block: stats.paired_bootstrap(*j[3:], block=block)
@@ -109,10 +143,9 @@ def tests():
     print(t.round(4).drop(columns=[c for c in t if c.startswith("interval")]).to_string(index=False))
     sec = []
     for name in ("high", "neg"):
-        y, c = event(name)[0], SEL["regime_detectors"][name]
-        f = lambda g: detector(name, "B", "short", c["kind"], g, *EVAL, **c.get("params", {}))[pos]
+        y = event(name)[0]
         iso = models.isotonic_probability(direct_scores(name, "B")[SEL["baseline"][name]["B"]], y, md.days, *EVAL, "2024-01-01")[pos]
-        for lab, a, b in ((f"{name}: classifier against isotonic direct score", best_detector(name, "B", *EVAL)[pos], iso), (f"{name}: ABCDE against ABC", f("ABCDE"), f("ABC"))):
+        for lab, a, b in ((f"{name}: classifier against isotonic direct score", best_detector(name, "B", *EVAL)[pos], iso), (f"{name}: ABCDE against ABC", arm(name, "ABCDE"), arm(name, "ABC"))):
             for m, fn in (("Brier, sign reversed", lambda y, p: -ev.brier(y, p)), ("log loss, sign reversed", lambda y, p: -ev.log_loss(y, p)), ("ROC-AUC", lambda y, p: roc_auc_score(y, p))):
                 r = stats.paired_bootstrap(fn, y[pos], a, b, B=300)
                 sec.append({"comparison": lab, "measure": m, "A": fn(y[pos].ravel(), a.ravel()), "B": fn(y[pos].ravel(), b.ravel()), "diff": r["diff"], "low": r["low"], "high": r["high"]})
@@ -123,4 +156,4 @@ def tests():
 
 
 if __name__ == "__main__":
-    tests() if sys.argv[1] == "tests" else detect(*sys.argv[2:4])
+    {"tests": tests, "timing": timing}[sys.argv[1]]() if sys.argv[1] != "detect" else detect(*sys.argv[2:4])
