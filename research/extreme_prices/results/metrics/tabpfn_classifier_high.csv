@@ -1,0 +1,3 @@
+event,period,events,prevalence,AP,ROC_AUC,recall_at_budget,brier,brier_skill,log_loss,cal_slope,cal_intercept,mean_p
+high,validation,177,0.0134,0.6881,0.9936,0.8531,0.0068,0.4835,0.0233,0.7362,-0.0627,0.0123
+high,evaluation,162,0.0188,0.6433,0.9892,0.7407,0.0106,0.4264,0.0347,0.7435,-0.3726,0.0199

@@ -15,7 +15,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 WORK = HERE / "results" / "predictions" / "parts" / "tabpfn_clf"
-MAX_ROWS, SEED = 2000, 42
+MAX_ROWS, SEED, DEVICE = 2000, 42, "mps"            # "mps" = the GPU inside Apple chips; "cpu" gives the same answer, much slower
 cmd, name = sys.argv[1:3]
 
 if cmd == "export":
@@ -42,7 +42,7 @@ elif cmd == "fit":
         ev = ev if len(ev) <= MAX_ROWS // 2 else rng.choice(ev, MAX_ROWS // 2, replace=False)
         keep = rng.choice(no, min(len(no), MAX_ROWS - len(ev)), replace=False)
         idx = np.sort(np.r_[ev, keep])
-        m = TabPFNClassifier.create_default_for_version(ModelVersion.V2, device="cpu", random_state=SEED, n_estimators=4, ignore_pretraining_limits=True)
+        m = TabPFNClassifier.create_default_for_version(ModelVersion.V2, device=DEVICE, random_state=SEED, n_estimators=4, ignore_pretraining_limits=True)
         p = m.fit(x[idx], y[idx].astype(int)).predict_proba(x[a:b])[:, 1]
         # odds in the sample -> odds in the full history
         r = (len(ev) / (y[tr] == 1).sum()) / (len(keep) / len(no))

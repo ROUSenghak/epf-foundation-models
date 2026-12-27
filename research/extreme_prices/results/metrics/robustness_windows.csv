@@ -1,0 +1,9 @@
+case,events,event_days,AP classifier,AP direct,diff,low,high
+"high: training from 2024, all base models",162,52,0.6639,0.6008,0.063,-0.1113,0.2173
+"high: training from 2020, Chronos-2 and LEAR only",162,52,0.6773,0.6008,0.0765,-0.073,0.2389
+high: last 365 days,162,52,0.5447,0.6008,-0.0561,-0.1954,0.0803
+"high: last 730 days, Chronos-2 and LEAR only",162,52,0.6712,0.6008,0.0704,-0.1088,0.2497
+"neg: training from 2024, all base models",462,88,0.8773,0.889,-0.0118,-0.0348,0.0208
+"neg: training from 2020, Chronos-2 and LEAR only",462,88,0.8846,0.889,-0.0045,-0.0152,0.0106
+neg: last 365 days,462,88,0.8669,0.889,-0.0222,-0.049,0.0185
+"neg: last 730 days, Chronos-2 and LEAR only",462,88,0.8664,0.889,-0.0227,-0.0474,0.0144

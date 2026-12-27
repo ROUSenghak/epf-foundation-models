@@ -16,8 +16,8 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
+from extreme.data import load_market as market                  # not extreme.setup: LightGBM loaded before PyTorch crashes on macOS
 from extreme.paths import PRED, REPO
-from extreme.setup import market
 
 RAW = REPO / "data" / "weather"
 POINTS = [(54.3, 7.5), (54.6, 13.5), (54.3, 9.2), (53.2, 8.0), (52.6, 10.2), (53.7, 12.3), (52.2, 13.8), (51.5, 7.5), (51.8, 11.7), (50.6, 9.2), (49.6, 11.3),
